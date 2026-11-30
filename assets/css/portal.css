@@ -1,0 +1,69 @@
+/* Halaman peserta. Bentuk stopmap adalah satu-satunya hiasan besar. */
+
+/* Stopmap: lidah di kiri atas, badan kuning, kertas mengintip dari belakang */
+.stopmap { position: relative; margin-top: 78px; isolation: isolate; }
+.stopmap > .lidah { position: relative; width: fit-content; max-width: min(78%, 640px); background: var(--map); padding: 14px 34px 4px 30px; border-radius: 14px 0 0 0; font-weight: 700; line-height: 1.35; }
+.stopmap > .lidah::after { content: ''; position: absolute; left: calc(100% - 1px); bottom: 0; width: 34px; height: 100%; background: var(--map); clip-path: polygon(0 0, 100% 100%, 0 100%); border-radius: 0; }
+.stopmap:not(:has(> .kertas-belakang)) { margin-top: 20px; }
+.stopmap > .badan { position: relative; background: var(--map); border-radius: 0 14px 14px 14px; padding: clamp(24px, 5vw, 56px); box-shadow: 0 2px 0 var(--map-lidah), 0 24px 40px -22px rgb(22 31 77 / .45); }
+.stopmap > .kertas-belakang { position: absolute; z-index: -1; right: clamp(16px, 6vw, 70px); top: -50px; display: flex; gap: 16px; }
+.lembar { width: clamp(88px, 17vw, 168px); height: 160px; background: var(--kertas); padding: 14px 16px; font: 800 clamp(1.25rem, 3vw, 1.75rem)/1 var(--judul); font-stretch: 112%; box-shadow: 0 0 0 1px var(--garis); animation: masuk-map .8s cubic-bezier(.3, 0, .2, 1) backwards; overflow: hidden; text-overflow: ellipsis; }
+.lembar:nth-child(odd) { rotate: -2deg; }
+.lembar:nth-child(even) { rotate: 1.5deg; margin-top: -10px; animation-delay: .15s; }
+@keyframes masuk-map { from { transform: translateY(-70px); opacity: 0; } }
+
+.beranda { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px clamp(28px, 5vw, 64px); align-items: center; }
+.beranda h1 + p { margin-top: 18px; font-size: 1.1875rem; max-width: 44ch; }
+.beranda .tenggat { margin-top: 18px; font-weight: 700; }
+.kartu-kode { background: var(--kertas); padding: 26px; border-radius: 4px; display: grid; gap: 16px; }
+.kartu-kode .atau { border-top: 1px solid var(--garis); padding-top: 14px; }
+@media (max-width: 800px) { .beranda { grid-template-columns: 1fr; } .stopmap > .lidah { max-width: 88%; padding-left: 24px; } }
+
+/* Daftar tagihan di beranda */
+.bagian { margin-top: 64px; display: grid; gap: 22px; }
+.daftar-tagihan { background: var(--kertas); border-radius: 4px; }
+.daftar-tagihan > li { display: grid; grid-template-columns: minmax(130px, 210px) minmax(0, 1fr) minmax(180px, 260px); gap: 12px 32px; padding: 26px 28px; }
+.daftar-tagihan > li + li { border-top: 1px solid var(--garis); }
+.daftar-tagihan .singkat { font: 900 2.25rem/1 var(--judul); font-stretch: 118%; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.daftar-tagihan .rinci { display: grid; gap: 6px; align-content: start; }
+.daftar-tagihan dl { margin: 0; display: grid; gap: 8px; align-content: start; }
+.daftar-tagihan dt { color: var(--tinta-2); font-size: .9375rem; }
+.daftar-tagihan dd { margin: 0; font-weight: 600; }
+@media (max-width: 800px) { .daftar-tagihan > li { grid-template-columns: 1fr; padding: 22px; } .bagian { margin-top: 48px; } }
+.kemajuan { display: grid; gap: 14px; }
+.kemajuan li { display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; align-items: center; font-weight: 600; }
+.lajur { height: 12px; border-radius: 6px; background: var(--meja-2); overflow: hidden; }
+.lajur i { display: block; height: 100%; background: var(--pena); border-radius: 6px; }
+
+/* Halaman tunggal: daftar, panduan */
+.halaman { display: grid; gap: 26px; padding-top: 28px; max-width: 760px; margin: 0 auto; }
+.lembar-besar { background: var(--kertas); padding: clamp(22px, 4vw, 40px); border-radius: 4px; display: grid; gap: 24px; }
+.kode-baru { font: 900 clamp(2.5rem, 11vw, 4.5rem)/1 var(--judul); font-stretch: 112%; letter-spacing: .08em; background: var(--map); padding: 22px 24px; border-radius: 4px; text-align: center; user-select: all; }
+.langkah { counter-reset: n; display: grid; gap: 22px; }
+.langkah > li { counter-increment: n; display: grid; grid-template-columns: 48px 1fr; gap: 16px; }
+.langkah > li::before { content: counter(n); font: 900 1.375rem/48px var(--judul); text-align: center; background: var(--map); height: 48px; border-radius: 4px; }
+.langkah h3 { margin-bottom: 4px; padding-top: 4px; }
+.tanya { display: grid; }
+.tanya details { border-top: 1px solid var(--garis); padding: 14px 0; }
+.tanya summary { font-weight: 700; cursor: pointer; min-height: 32px; }
+.tanya details p { padding: 8px 0 4px; }
+
+/* Map peserta */
+.identitas { display: flex; gap: 16px 40px; justify-content: space-between; align-items: end; flex-wrap: wrap; }
+.identitas h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
+.identitas .kode { font: 800 1.5rem/1.1 var(--judul); letter-spacing: .1em; }
+.isi-map { margin-top: 28px; display: grid; gap: 18px; }
+.setoran { background: var(--kertas); border-radius: 4px; padding: clamp(20px, 3vw, 32px); display: grid; gap: 18px; position: relative; }
+.setoran .atas { display: flex; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; align-items: start; }
+.setoran .atas h2 { font-size: 1.75rem; font-stretch: 118%; font-weight: 900; }
+.setoran .terkirim { border-top: 1px solid var(--garis); padding-top: 16px; display: grid; gap: 8px; justify-items: start; }
+.setoran .terkirim .judul { font-weight: 700; overflow-wrap: anywhere; }
+.setoran .catatan { background: var(--revisi-muda); padding: 14px 18px; border-radius: 4px; width: 100%; white-space: pre-line; }
+.setoran .catatan.baik { background: var(--diterima-muda); }
+.setoran form { border-top: 1px solid var(--garis); padding-top: 20px; }
+.stempel { position: absolute; right: 26px; bottom: 22px; border: 4px solid var(--diterima); color: var(--diterima); font: 900 1.5rem/1 var(--judul); font-stretch: 118%; padding: 12px 18px; border-radius: 8px; rotate: -8deg; animation: cap .35s cubic-bezier(.2, 0, .3, 1.3); pointer-events: none; background: rgb(255 255 255 / .85); }
+@keyframes cap { from { transform: scale(2.4); opacity: 0; } }
+.riwayat { display: grid; gap: 6px; }
+.riwayat summary { cursor: pointer; font-weight: 600; min-height: 36px; }
+.riwayat li { padding: 6px 0; border-top: 1px solid var(--garis); display: flex; gap: 6px 16px; flex-wrap: wrap; justify-content: space-between; }
+@media (max-width: 800px) { .stempel { top: 18px; bottom: auto; right: 16px; font-size: 1.25rem; padding: 9px 13px; } }

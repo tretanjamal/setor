@@ -1,0 +1,50 @@
+/* Warna, huruf, dan elemen dasar. Warna diambil dari stopmap, tinta pulpen, dan stempel. */
+@font-face { font-family: 'Archivo'; src: url('../fonts/archivo-latin.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible Next'; src: url('../fonts/atkinson-hyperlegible-next.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+
+:root {
+  --meja: #e4eaf5;
+  --meja-2: #d3dcee;
+  --kertas: #ffffff;
+  --kertas-2: #f4f7fc;
+  --tinta: #161f4d;
+  --tinta-2: #4a5478;
+  --garis: #c9d3e6;
+  --map: #ffd23f;
+  --map-lidah: #f3bd14;
+  --map-muda: #fff1c2;
+  --pena: #2440c4;
+  --pena-tua: #182f9c;
+  --pena-muda: #e3e9ff;
+  --diterima: #12805c;
+  --menunggu: #e39a00;
+  --revisi: #c8324b;
+  --belum: #c3ccdd;
+  --diterima-muda: #dcf3ea;
+  --menunggu-muda: #fff0cc;
+  --revisi-muda: #fde5e8;
+  --judul: 'Archivo', 'Arial Black', sans-serif;
+  --isi: 'Atkinson Hyperlegible Next', 'Segoe UI', sans-serif;
+  --lebar: 1120px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--meja); color: var(--tinta); font: 400 1.0625rem/1.55 var(--isi); min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; width: 100%; max-width: var(--lebar); margin: 0 auto; padding: 0 20px 72px; }
+h1, h2, h3 { font-family: var(--judul); font-stretch: 112%; font-weight: 800; line-height: 1.1; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(2rem, 5vw, 3.25rem); }
+h2 { font-size: 1.5rem; }
+h3 { font-size: 1.125rem; letter-spacing: -.005em; }
+p { margin: 0; max-width: 68ch; }
+a { color: var(--pena); text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--pena); outline-offset: 2px; }
+.redup { color: var(--tinta-2); }
+.kecil { font-size: .9375rem; }
+.sembunyi-visual { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lewati { position: absolute; left: 12px; top: -60px; background: var(--kertas); padding: 10px 16px; z-index: 50; }
+.lewati:focus { top: 12px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
