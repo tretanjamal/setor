@@ -13,11 +13,12 @@
   D.api = async function (aksi, isi, waktu) {
     try { return await S.api(aksi, { ...isi, token: sesi.ambil('token') }, waktu); } catch (x) {
       if (x.galat === 'sesi') { lupa(); gerbang(x.message); }
+      if (x.galat === 'akses') S.kabar(x.message);
       throw x;
     }
   };
 
-  function lupa() { sesi.buang('token'); sesi.buang('dasbor'); D.data = null; document.querySelectorAll('dialog').forEach(d => d.close()); document.body.classList.remove('layar'); }
+  function lupa() { sesi.buang('token'); sesi.buang('dasbor'); D.data = null; document.querySelectorAll('dialog').forEach(d => d.close()); document.body.classList.remove('layar', 'pimpinan'); }
 
   function gerbang(pesan) {
     const pengguna = h('input', { required: true, autocomplete: 'username', autocapitalize: 'none', value: S.contoh ? 'panitia' : '' }), sandi = h('input', { type: 'password', required: true, autocomplete: 'current-password' });
@@ -28,8 +29,9 @@
       sesi.taruh('token', d.token);
       await mulai();
     });
-    const contoh = S.contoh && h('p', { class: 'kecil' }, 'Mode contoh: ', h('button', { class: 'teks-tombol', type: 'button', onclick: async () => { await S.api('info'); sandi.value = sessionStorage.getItem('setor.contoh.sandi') || ''; tombol.focus(); } }, 'isi sandi contoh'));
-    S.ganti(main, h('div', { class: 'gerbang panel' }, h('h1', { style: 'font-size:1.875rem' }, 'Dashboard panitia'),
+    const contoh = S.contoh && h('p', { class: 'kecil' }, 'Mode contoh: ', h('button', { class: 'teks-tombol', type: 'button', onclick: () => isiContoh('panitia', 'sandi') }, 'isi sandi contoh'), ' atau ', h('button', { class: 'teks-tombol', type: 'button', onclick: () => isiContoh('kabidsd', 'sandiKabid') }, 'lihat sebagai Kabid SD'));
+    async function isiContoh(nama, kunci) { await S.api('info'); pengguna.value = nama; sandi.value = sessionStorage.getItem('setor.contoh.' + kunci) || ''; tombol.focus(); }
+    S.ganti(main, h('div', { class: 'gerbang panel' }, h('h1', { style: 'font-size:1.875rem' }, 'Dashboard'),
       S.tersambung ? [form, contoh].filter(Boolean) : [h('p', null, 'Portal belum tersambung ke Spreadsheet.'), h('button', { class: 'tombol', type: 'button', onclick: S.mulaiContoh }, 'Coba mode contoh')]));
   }
 
@@ -51,7 +53,13 @@
     D.akhir = new Map();
     d.kiriman.forEach(k => { const i = k.kode + '|' + k.tagihan, a = D.akhir.get(i); if (!a || k.versi >= a.versi) D.akhir.set(i, k); });
     D.perKode = new Map(d.peserta.map(p => [p.kode, p]));
+    // Tampilan pimpinan. Pembatasan sebenarnya ada di server, yang menolak aksi dan tidak mengirim data rahasia.
+    document.body.classList.toggle('pimpinan', !D.admin());
+    const ubahMenu = (j, t) => { const a = document.querySelector('.navigasi a[href$="' + j + '"]'); if (a) a.textContent = t; };
+    ubahMenu('dasbor/tinjau/', D.admin() ? 'Tinjau' : 'Kiriman');
+    ubahMenu('dasbor/pengaturan/', D.admin() ? 'Pengaturan' : 'Akun');
   }
+  D.admin = () => !!D.data && D.data.hak === 'admin';
   D.kiriman = (p, t) => D.akhir.get(p.kode + '|' + t.id);
   D.status = (p, t) => (D.kiriman(p, t) || { status: 'belum' }).status;
   D.lengkap = p => D.tagihan.length > 0 && D.tagihan.every(t => D.status(p, t) !== 'belum');
@@ -71,7 +79,7 @@
   };
 
   D.kepala = (judul, ...alat) => h('div', { class: 'judul-halaman' },
-    h('div', null, h('h1', null, judul), h('p', { class: 'redup kecil', style: 'margin-top:6px' }, 'Data pukul ' + S.jam(D.data.waktu) + ' WIB')),
+    h('div', null, h('h1', null, judul), h('p', { class: 'redup kecil', style: 'margin-top:6px' }, 'Data pukul ' + S.jam(D.data.waktu) + ' WIB. Masuk sebagai ' + D.data.nama + (D.admin() ? '.' : ', hanya melihat.'))),
     h('div', { class: 'deret jangan-cetak' }, ...alat, h('button', { class: 'tombol garis kecil hanya-biasa', type: 'button', onclick: D.keluar }, 'Keluar')));
 
   /* Rincian satu peserta, dibuka dari rak atau tabel. */
@@ -79,25 +87,27 @@
     const kirim = D.tagihan.map(t => {
       const k = D.kiriman(p, t);
       return h('div', { class: 'kartu-tagihan' }, h('div', null, h('b', null, t.nama), k && h('div', { class: 'kecil' }, k.judul), k && h('div', { class: 'redup kecil' }, S.waktu(k.waktu) + (k.terlambat ? ', terlambat' : ''))),
-        h('div', { class: 'deret' }, S.lencana(k ? k.status : 'belum'), k && h('a', { class: 'tombol garis kecil', href: S.akar('dasbor/tinjau/') + '#' + k.id }, k.status === 'menunggu' ? 'Tinjau' : 'Lihat')));
+        h('div', { class: 'deret' }, S.lencana(k ? k.status : 'belum'), k && h('a', { class: 'tombol garis kecil', href: S.akar('dasbor/tinjau/') + '#' + k.id }, k.status === 'menunggu' && D.admin() ? 'Tinjau' : 'Lihat')));
     });
-    S.dialog(p.nama, h('dl', { class: 'rincian' }, h('dt', null, 'Sekolah'), h('dd', null, p.sekolah), h('dt', null, 'Kecamatan'), h('dd', null, p.kecamatan), h('dt', null, 'Tugas'), h('dd', null, p.peran), h('dt', null, 'Kode peserta'), h('dd', null, h('b', { style: 'letter-spacing:.08em' }, p.kode))),
+    S.dialog(p.nama, h('dl', { class: 'rincian' }, h('dt', null, 'Sekolah'), h('dd', null, p.sekolah), h('dt', null, 'Kecamatan'), h('dd', null, p.kecamatan), h('dt', null, 'Tugas'), h('dd', null, p.peran), D.admin() && [h('dt', null, 'Kode peserta'), h('dd', null, h('b', { style: 'letter-spacing:.08em' }, p.kode))]),
       h('div', null, kirim),
-      h('div', { class: 'deret' }, h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => S.salin(p.kode, 'Kode disalin.') }, 'Salin kode'), p.wa && D.kurang(p).length > 0 && h('a', { class: 'tombol kecil', href: D.pesanWa(p), target: '_blank', rel: 'noopener' }, 'Ingatkan lewat WhatsApp')));
+      D.admin() && h('div', { class: 'deret' }, h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => S.salin(p.kode, 'Kode disalin.') }, 'Salin kode'), p.wa && D.kurang(p).length > 0 && h('a', { class: 'tombol kecil', href: D.pesanWa(p), target: '_blank', rel: 'noopener' }, 'Ingatkan lewat WhatsApp')));
   };
 
   /* Keterangan melayang untuk grafik, muncul saat disorot, difokus, atau disentuh. */
   const tip = h('div', { class: 'tip', hidden: true });
   document.body.append(tip);
+  D.tutupTip = () => { tip.hidden = true; };
+  D.tipDi = function (x, y, judul, isi, bawah) {
+    S.ganti(tip, h('b', null, judul), isi);
+    tip.hidden = false;
+    const t = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, x - t.width / 2)) + 'px';
+    tip.style.top = (y - t.height - 8 > 0 ? y - t.height - 8 : (bawah === undefined ? y : bawah) + 8) + 'px';
+  };
   D.tip = function (e, judul, isi) {
-    const buka = () => {
-      S.ganti(tip, h('b', null, judul), isi);
-      tip.hidden = false;
-      const r = e.getBoundingClientRect(), t = tip.getBoundingClientRect();
-      tip.style.left = Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2)) + 'px';
-      tip.style.top = (r.top - t.height - 8 > 0 ? r.top - t.height - 8 : r.bottom + 8) + 'px';
-    };
-    const tutup = () => { tip.hidden = true; };
+    const buka = () => { const r = e.getBoundingClientRect(); D.tipDi(r.left + r.width / 2, r.top, judul, isi, r.bottom); };
+    const tutup = D.tutupTip;
     e.addEventListener('pointerenter', buka);
     e.addEventListener('pointerleave', tutup);
     e.addEventListener('focus', buka);

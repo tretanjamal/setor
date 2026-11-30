@@ -58,6 +58,7 @@
   }
 
   function tampil() {
+    if (!D.admin()) return S.ganti(D.main, D.kepala('Akun'), h('section', { class: 'panel', style: 'max-width:560px' }, h('h2', null, 'Ganti sandi'), h('p', null, 'Masuk sebagai ' + D.data.nama + ' dengan nama pengguna ' + D.data.pengguna + '. Akun ini hanya untuk melihat.'), sandi()));
     const kode = D.data.pengaturan.kode_kegiatan;
     S.ganti(D.main, D.kepala('Pengaturan'), h('div', { class: 'petak' }, kegiatan(), h('div', { class: 's5', style: 'display:grid;gap:18px;align-content:start' },
       kode && h('section', { class: 'panel utama' }, h('h2', null, 'Kode kegiatan untuk peserta'), h('div', { class: 'kode-kegiatan' }, kode), h('div', null, h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => S.salin('Daftar dan kirim tagihan Bimtek PID di ' + S.SITUS + '\nKode kegiatan: ' + kode, 'Undangan disalin.') }, 'Salin undangan'))),

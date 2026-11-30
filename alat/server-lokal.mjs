@@ -10,6 +10,7 @@ const AKAR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), P
 const JENIS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.gs': 'text/plain' };
 const mesin = GasTiruan(fs.readFileSync(path.join(AKAR, 'backend/Kode.gs'), 'utf8'));
 mesin.pasang();
+mesin.akunKabid();
 console.log(mesin.log.join('\n'));
 
 http.createServer((minta, balas) => {

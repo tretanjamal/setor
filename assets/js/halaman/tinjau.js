@@ -66,12 +66,14 @@
       k.tautan && h('div', null, h('a', { class: 'tombol garis', href: k.tautan, target: '_blank', rel: 'noopener noreferrer' }, 'Buka tautan di tab baru'), h('p', { class: 'kecil redup', style: 'margin-top:8px;overflow-wrap:anywhere' }, k.tautan)),
       wadah,
       lama.length > 0 && h('details', null, h('summary', null, 'Kiriman sebelumnya (' + lama.length + ')'), h('ul', null, lama.map(x => h('li', { style: 'padding:8px 0' }, 'Ke-' + x.versi + ', ' + S.waktu(x.waktu) + ': ' + x.judul, x.catatan && h('div', { class: 'redup kecil' }, 'Catatan: ' + x.catatan))))),
-      S.ruas('Catatan untuk peserta', catatan, 'Wajib diisi bila meminta perbaikan. Peserta membacanya di map.'), galat,
-      h('div', { class: 'deret' }, k.status !== 'diterima' && putus('diterima', 'Terima', 'hijau'), putus('revisi', k.status === 'revisi' ? 'Simpan catatan' : 'Minta perbaikan', 'merah'), k.status !== 'menunggu' && putus('menunggu', 'Kembalikan ke antrean', 'garis')));
+      !D.admin() && k.catatan && h('div', { class: 'pesan' }, h('b', null, 'Catatan peninjau'), h('p', { style: 'white-space:pre-line' }, k.catatan)),
+      D.admin() && [S.ruas('Catatan untuk peserta', catatan, 'Wajib diisi bila meminta perbaikan. Peserta membacanya di map.'), galat,
+      h('div', { class: 'deret' }, k.status !== 'diterima' && putus('diterima', 'Terima', 'hijau'), putus('revisi', k.status === 'revisi' ? 'Simpan catatan' : 'Minta perbaikan', 'merah'), k.status !== 'menunggu' && putus('menunggu', 'Kembalikan ke antrean', 'garis'))]);
   }
 
   function tampil() {
     buangUrl();
+    if (awal && !pilih && !D.admin()) saring = '';
     if (awal && pilih) { const k = semua().find(x => x.id === pilih); if (k) saring = k.status; }
     awal = false;
     const isi = daftar();
@@ -82,7 +84,7 @@
     const pilihTagihan = S.pilihan(D.data.tagihan.map(t => [t.id, t.nama]), tagihan, 'Semua tagihan', { 'aria-label': 'Tagihan', onchange: e => { tagihan = e.target.value; pilih = ''; tampil(); } });
     const gulir = (document.querySelector('.antrean') || {}).scrollTop || 0;
     const antrean = h('div', { class: 'antrean' }, isi.map(x => { const p = D.perKode.get(x.kode); return h('button', { type: 'button', 'aria-current': x.id === pilih && 'true', onclick: () => { pilih = x.id; tampil(); if (innerWidth <= 860) document.querySelector('.tinjau > .panel').scrollIntoView(); } }, h('span', { class: 'baris' }, h('b', null, p.nama), h('span', null, nama(x))), h('span', { class: 'redup kecil' }, p.sekolah), h('span', { class: 'baris kecil' }, h('span', { class: 'redup' }, S.waktu(x.waktu)), saring !== x.status && S.lencana(x.status), x.terlambat && h('span', null, 'Terlambat'))); }));
-    S.ganti(D.main, D.kepala('Tinjau kiriman', h('button', { class: 'tombol kecil', type: 'button', onclick: D.segarkan }, 'Muat ulang')),
+    S.ganti(D.main, D.kepala(D.admin() ? 'Tinjau kiriman' : 'Kiriman peserta', h('button', { class: 'tombol kecil', type: 'button', onclick: D.segarkan }, 'Muat ulang')),
       h('div', { class: 'alat-tabel', style: 'margin-bottom:18px' }, pilihStatus, pilihTagihan),
       isi.length ? h('div', { class: 'tinjau' }, antrean, rincian(k)) : h('section', { class: 'panel kosong' }, h('h2', null, saring === 'menunggu' ? 'Antrean kosong' : 'Tidak ada kiriman di sini'), h('p', null, saring === 'menunggu' ? 'Semua kiriman sudah ditinjau. Kiriman baru muncul setelah Muat ulang.' : 'Pilih status atau tagihan lain.')));
     antrean.scrollTop = gulir;

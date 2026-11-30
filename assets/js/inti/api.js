@@ -46,6 +46,7 @@
       if (!lama) {
         const masuk = window.DataContoh(m);
         sessionStorage.setItem('setor.contoh.sandi', masuk.sandi);
+        sessionStorage.setItem('setor.contoh.sandiKabid', masuk.sandiKabid);
         sessionStorage.setItem('setor.contoh.kodePeserta', masuk.kodePeserta);
         sessionStorage.setItem('setor.contoh.kodeKegiatan', masuk.kodeKegiatan);
       }

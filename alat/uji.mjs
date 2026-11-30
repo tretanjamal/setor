@@ -105,7 +105,7 @@ uji('semua aksi dashboard tertutup tanpa sesi', () => {
   });
 });
 uji('aksi asing dan badan rusak ditolak', () => {
-  ['__proto__', 'constructor', 'toString', 'pasang', 'sandiBaru'].forEach(a => galat(s.kirim({ aksi: a }), 'permintaan'));
+  ['__proto__', 'constructor', 'toString', 'pasang', 'sandiBaru', 'akunKabid'].forEach(a => galat(s.kirim({ aksi: a }), 'permintaan'));
   ['bukan json', 'null', '[]', '""'].forEach(x => galat(s.kirim(x), 'permintaan'));
 });
 uji('sandi salah, lalu terkunci setelah 8 kali', () => {
@@ -155,6 +155,32 @@ uji('baris serentak bernomor versi sama dibaca sebagai versi 1, 2, 3', () => {
 uji('baris dobel dengan id klien sama dihitung sekali', () => {
   const k = ok(daftar()).kode; ok(rpm(k)); baris('Kiriman').push([...baris('Kiriman')[1]]);
   assert.equal(ok(s.kirim({ aksi: 'masuk', kode: k })).kiriman.length, 1);
+});
+const kabid = () => { s.akunKabid(); return s.kirim({ aksi: 'login', pengguna: 'kabidsd', sandi: /kabidsd {2}dan sandi {2}(\S+)/.exec(s.log.join('\n'))[1] }).data; };
+uji('kabid: melihat data tanpa kode peserta, WhatsApp, kode kegiatan', () => {
+  const a = ok(daftar()).kode, r = ok(rpm(a)), l = kabid(); assert.equal(l.peran, 'pimpinan');
+  const d = ok(s.kirim({ aksi: 'data', token: l.token })), t = JSON.stringify(d);
+  [a, '6281', kk].forEach(x => assert.ok(!t.includes(x), 'bocor: ' + x));
+  assert.equal(d.peserta[0].nama, 'Siti Aminah'); assert.equal(d.kiriman[0].kode, d.peserta[0].kode); assert.equal(d.hak, 'pimpinan');
+  ok(s.kirim({ aksi: 'berkas', token: l.token, id: r.id }));
+});
+uji('kabid: semua aksi yang mengubah data ditolak', () => {
+  const r = ok(rpm(ok(daftar()).kode)), l = kabid(), awal = JSON.stringify([baris('Kiriman'), baris('Peserta'), baris('Pengaturan'), baris('Tagihan')]);
+  ['tinjau', 'simpanPeserta', 'imporPeserta', 'simpanPengaturan', 'simpanTagihan'].forEach(a => galat(s.kirim({ aksi: a, token: l.token, id: r.id, status: 'diterima', nilai: { pengumpulan: 'tutup' }, baris: [['A', 'B', 'Omben']] }), 'akses'));
+  assert.equal(JSON.stringify([baris('Kiriman'), baris('Peserta'), baris('Pengaturan'), baris('Tagihan')]), awal);
+});
+uji('kabid: ganti sandi sendiri, akun panitia tidak tersentuh', () => {
+  const p = token(), l = kabid(), lama = /kabidsd {2}dan sandi {2}(\S+)/.exec(s.log.join('\n'))[1];
+  ok(s.kirim({ aksi: 'gantiSandi', token: l.token, lama, baru: 'sandikabid9' })); galat(s.kirim({ aksi: 'data', token: l.token }), 'sesi');
+  ok(s.kirim({ aksi: 'login', pengguna: 'kabidsd', sandi: 'sandikabid9' })); ok(s.kirim({ aksi: 'data', token: p }));
+});
+uji('peran kosong atau asing tidak pernah menjadi admin, kecuali panitia', () => {
+  const l = kabid(), b = baris('Admin'), i = b[0].indexOf('peran'); b[2][i] = ''; galat(s.kirim({ aksi: 'simpanPengaturan', token: l.token, nilai: {} }), 'akses');
+  b[2][i] = 'administrator'; galat(s.kirim({ aksi: 'simpanPengaturan', token: l.token, nilai: {} }), 'akses'); b[1][i] = ''; assert.equal(s.kirim({ aksi: 'login', pengguna: 'panitia', sandi }).data.peran, 'admin');
+});
+uji('tab Admin versi lama (tanpa kolom peran) dilengkapi otomatis', () => {
+  const b = baris('Admin'); b.forEach(x => x.splice(4)); const t = token(); assert.equal(ok(s.kirim({ aksi: 'data', token: t })).hak, 'admin');
+  assert.equal(kabid().peran, 'pimpinan'); assert.deepEqual(b[0], ['pengguna', 'garam', 'sandi', 'aktif', 'peran', 'nama']); ok(s.kirim({ aksi: 'data', token: t }));
 });
 uji('lebih dari 1000 baris', () => {
   const t = token();

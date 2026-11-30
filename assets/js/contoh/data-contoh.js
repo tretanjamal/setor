@@ -3,6 +3,8 @@ window.DataContoh = function (m) {
   'use strict';
   m.pasang();
   const log = m.log.join('\n'), sandi = /sandi {2}(\S+)/.exec(log)[1], kodeKegiatan = /peserta: (\S+)/.exec(log)[1];
+  m.akunKabid();
+  const sandiKabid = /kabidsd {2}dan sandi {2}(\S+)/.exec(m.log.join('\n'))[1];
   let benih = 7;
   const acak = n => { benih = (benih * 16807) % 2147483647; return benih % n; };
   const depan = ['Ahmad', 'Siti', 'Moh.', 'Nur', 'Abdul', 'Rina', 'Hasan', 'Dewi', 'Fathor', 'Lailatul', 'Imam', 'Sri', 'Zainal', 'Yuni', 'Rofiq', 'Maisaroh'];
@@ -37,7 +39,7 @@ window.DataContoh = function (m) {
       });
     }
   });
-  return { sandi, kodePeserta, kodeKegiatan };
+  return { sandi, sandiKabid, kodePeserta, kodeKegiatan };
 };
 /* Satu PDF kecil yang dipakai semua kiriman rekaan. */
 window.BerkasContoh = function () {

@@ -16,7 +16,7 @@ var TAB = {
   Tagihan: ['id', 'nama', 'kepanjangan', 'petunjuk', 'cara', 'format', 'maks_mb', 'tenggat', 'urutan', 'aktif'],
   Peserta: ['kode', 'nama', 'sekolah', 'kecamatan', 'peran', 'wa', 'terdaftar', 'aktif'],
   Kiriman: ['id', 'waktu', 'kode', 'tagihan', 'versi', 'judul', 'mapel', 'kelas', 'tautan', 'berkas_id', 'berkas_nama', 'berkas_ukuran', 'terlambat', 'status', 'catatan', 'peninjau', 'waktu_tinjau', 'id_klien'],
-  Admin: ['pengguna', 'garam', 'sandi', 'aktif'],
+  Admin: ['pengguna', 'garam', 'sandi', 'aktif', 'peran', 'nama'],
   Log: ['waktu', 'pelaku', 'aksi', 'rincian']
 };
 
@@ -63,6 +63,9 @@ function doPost(e) {
   return jawab_(jalankan_(minta));
 }
 
+/* Aksi yang boleh dipakai peran pimpinan (hanya melihat). Aksi lain khusus admin. */
+var PIMPINAN_ = { keluar: true, data: true, berkas: true, gantiSandi: true };
+
 function jawab_(isi) {
   return ContentService.createTextOutput(JSON.stringify(isi)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -81,6 +84,7 @@ function jalankan_(minta) {
     if (punya.call(PUBLIK_, minta.aksi)) return { ok: true, data: PUBLIK_[minta.aksi](minta) };
     if (punya.call(ADMIN_, minta.aksi)) {
       var siapa = periksaSesi_(minta.token);
+      if (siapa.peran !== 'admin' && !punya.call(PIMPINAN_, minta.aksi)) tolak_('akses', 'Akun ini hanya untuk melihat.');
       return { ok: true, data: ADMIN_[minta.aksi](minta, siapa) };
     }
     tolak_('permintaan', 'Permintaan tidak dikenali.');
@@ -526,7 +530,13 @@ function login_(m) {
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   simpan.put('sesi_' + sidik_(token), JSON.stringify({ pengguna: String(a.pengguna), cap: String(a.sandi).slice(0, 12) }), LAMA_SESI);
   catat_(a.pengguna, 'masuk', '');
-  return { token: token, pengguna: String(a.pengguna) };
+  return { token: token, pengguna: String(a.pengguna), peran: peran_(a) };
+}
+
+/* Peran kosong hanya dianggap admin untuk akun bawaan panitia. Selain itu selalu pimpinan. */
+function peran_(a) {
+  var p = String(a.peran === undefined ? '' : a.peran).trim().toLowerCase();
+  return p === 'admin' || (p === '' && String(a.pengguna) === 'panitia') ? 'admin' : 'pimpinan';
 }
 
 /* Sesi gugur bila akun dinonaktifkan atau sandinya diganti. */
@@ -535,7 +545,7 @@ function periksaSesi_(token) {
   if (isi) {
     var s = JSON.parse(isi);
     var a = baca_('Admin').filter(function (x) { return String(x.pengguna) === s.pengguna && ya_(x.aktif); })[0];
-    if (a && String(a.sandi).slice(0, 12) === s.cap) return { pengguna: s.pengguna, baris: a._baris, garam: String(a.garam), sandi: String(a.sandi) };
+    if (a && String(a.sandi).slice(0, 12) === s.cap) return { pengguna: s.pengguna, nama: String(a.nama || a.pengguna), peran: peran_(a), baris: a._baris, garam: String(a.garam), sandi: String(a.sandi) };
   }
   tolak_('sesi', 'Sesi berakhir. Masuk lagi.');
 }
@@ -560,9 +570,18 @@ function gantiSandi_(m, siapa) {
 /* ---------- Aksi dashboard ---------- */
 
 function data_(m, siapa) {
+  var orang = peserta_(), kirim = kiriman_(), atur = pengaturan_();
+  // Kode peserta berfungsi sebagai kunci map. Pimpinan menerima nomor urut sebagai gantinya.
+  if (siapa.peran !== 'admin') {
+    var samar = {};
+    orang.forEach(function (p) { samar[p.kode] = 'P' + p._baris; p.kode = samar[p.kode]; p.wa = ''; });
+    kirim = kirim.filter(function (k) { return samar.hasOwnProperty(k.kode); });
+    kirim.forEach(function (k) { k.kode = samar[k.kode]; });
+    delete atur.kode_kegiatan;
+  }
   return {
-    pengguna: siapa.pengguna, waktu: Date.now(), pengaturan: pengaturan_(), tagihan: tagihan_(true).map(tanpaBaris_),
-    peserta: peserta_().map(tanpaBaris_), kiriman: kiriman_().map(tanpaBaris_), kecamatan: KECAMATAN, peran: PERAN, format: Object.keys(JENIS_BERKAS)
+    pengguna: siapa.pengguna, nama: siapa.nama, hak: siapa.peran, waktu: Date.now(), pengaturan: atur, tagihan: tagihan_(true).map(tanpaBaris_),
+    peserta: orang.map(tanpaBaris_), kiriman: kirim.map(tanpaBaris_), kecamatan: KECAMATAN, peran: PERAN, format: Object.keys(JENIS_BERKAS)
   };
 }
 
@@ -696,27 +715,13 @@ function simpanTagihan_(m, siapa) {
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Rak Karya')
-    .addItem('Pasang atau perbaiki tab', 'pasang').addItem('Buat sandi baru untuk panitia', 'sandiBaru').addToUi();
+    .addItem('Pasang atau perbaiki tab', 'pasang').addItem('Buat sandi baru untuk panitia', 'sandiBaru')
+    .addItem('Buat akun atau sandi baru Kabid SD', 'akunKabid').addToUi();
 }
 
 /* Aman dijalankan berulang: tab dan data yang sudah ada tidak ditimpa. */
 function pasang() {
-  var b = SpreadsheetApp.getActiveSpreadsheet();
-  PropertiesService.getScriptProperties().setProperty('BUKU', b.getId());
-  b.setSpreadsheetTimeZone(ZONA);
-  Object.keys(TAB).forEach(function (nama) {
-    var l = b.getSheetByName(nama);
-    if (!l) {
-      l = b.insertSheet(nama);
-      l.getRange(1, 1, l.getMaxRows(), TAB[nama].length).setNumberFormat('@');
-    }
-    if (l.getLastRow() === 0) l.getRange(1, 1, 1, TAB[nama].length).setValues([TAB[nama]]).setFontWeight('bold').setBackground('#FFD23F');
-    else {
-      var ada = kepala_(l), kurang = TAB[nama].filter(function (k) { return ada.indexOf(k) < 0; });
-      if (kurang.length) l.getRange(1, ada.length + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold').setBackground('#FFD23F');
-    }
-    l.setFrozenRows(1);
-  });
+  rapikanTab_();
   var punya = {};
   baca_('Pengaturan').forEach(function (x) { punya[x.kunci] = true; });
   tambah_('Pengaturan', PENGATURAN_AWAL.filter(function (p) { return !punya[p[0]]; }).map(function (p) {
@@ -734,13 +739,44 @@ function pasang() {
   else beritahu_('Semua tab siap dipakai.');
 }
 
+/* Membuat tab yang belum ada dan melengkapi judul kolom yang kurang. */
+function rapikanTab_() {
+  var b = SpreadsheetApp.getActiveSpreadsheet();
+  PropertiesService.getScriptProperties().setProperty('BUKU', b.getId());
+  b.setSpreadsheetTimeZone(ZONA);
+  Object.keys(TAB).forEach(function (nama) {
+    var l = b.getSheetByName(nama);
+    if (!l) {
+      l = b.insertSheet(nama);
+      l.getRange(1, 1, l.getMaxRows(), TAB[nama].length).setNumberFormat('@');
+    }
+    if (l.getLastRow() === 0) l.getRange(1, 1, 1, TAB[nama].length).setValues([TAB[nama]]).setFontWeight('bold').setBackground('#FFD23F');
+    else {
+      var ada = kepala_(l), kurang = TAB[nama].filter(function (k) { return ada.indexOf(k) < 0; });
+      if (kurang.length) l.getRange(1, ada.length + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold').setBackground('#FFD23F');
+    }
+    l.setFrozenRows(1);
+  });
+  SpreadsheetApp.flush();
+}
+
 /* Sandi hanya tampil sekali dan tidak tersimpan sebagai teks. */
-function sandiBaru() {
+function buatSandi_(pengguna, nama, peran) {
+  rapikanTab_();
   var sandi = acak_(10), garam = sidik_(Utilities.getUuid()).slice(0, 32);
-  var isi = { pengguna: 'panitia', garam: garam, sandi: sidikSandi_(sandi, garam), aktif: 'ya' };
-  var ada = baca_('Admin').filter(function (a) { return a.pengguna === 'panitia'; })[0];
+  var isi = { pengguna: pengguna, garam: garam, sandi: sidikSandi_(sandi, garam), aktif: 'ya', peran: peran, nama: nama };
+  var ada = baca_('Admin').filter(function (a) { return String(a.pengguna) === pengguna; })[0];
   if (ada) ubah_('Admin', ada._baris, isi); else tambah_('Admin', [isi]);
-  beritahu_('Masuk dashboard dengan pengguna  panitia  dan sandi  ' + sandi + '\n\nKode kegiatan untuk peserta: ' + pengaturan_().kode_kegiatan + '\n\nCatat sekarang. Sandi ini tidak ditampilkan lagi.');
+  return sandi;
+}
+
+/* Akun pimpinan untuk Kepala Bidang SD: melihat semua, tidak bisa mengubah apa pun. */
+function akunKabid() {
+  beritahu_('Masuk dashboard dengan pengguna  kabidsd  dan sandi  ' + buatSandi_('kabidsd', 'Kabid SD', 'pimpinan') + '\n\nAkun ini hanya untuk melihat. Catat sekarang. Sandi ini tidak ditampilkan lagi.');
+}
+
+function sandiBaru() {
+  beritahu_('Masuk dashboard dengan pengguna  panitia  dan sandi  ' + buatSandi_('panitia', 'Panitia', 'admin') + '\n\nKode kegiatan untuk peserta: ' + pengaturan_().kode_kegiatan + '\n\nCatat sekarang. Sandi ini tidak ditampilkan lagi.');
 }
 
 function beritahu_(pesan) {

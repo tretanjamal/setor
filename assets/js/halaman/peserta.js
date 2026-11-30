@@ -3,10 +3,11 @@
   'use strict';
   const S = window.Setor, h = S.h, D = S.dasbor;
   let cari = '', kec = '', saring = decodeURIComponent(location.hash.slice(1));
+  if (saring.startsWith('kec:')) { kec = saring.slice(4); saring = ''; }
 
   function cocok(p) {
     if (kec && p.kecamatan !== kec) return false;
-    if (cari && !(p.nama + ' ' + p.sekolah + ' ' + p.kode).toLowerCase().includes(cari.toLowerCase())) return false;
+    if (cari && !(p.nama + ' ' + p.sekolah + ' ' + (D.admin() ? p.kode : '')).toLowerCase().includes(cari.toLowerCase())) return false;
     if (saring === 'nonaktif') return !p.aktif;
     if (!p.aktif) return false;
     if (saring === 'lengkap') return D.lengkap(p);
@@ -57,27 +58,27 @@
   }
 
   function unduh() {
-    D.unduhCsv('tagihan-bimtek-pid-' + S.wib(Date.now()).slice(0, 10) + '.csv', [['Kode', 'Nama', 'Sekolah', 'Kecamatan', 'Tugas', 'WhatsApp'].concat(...D.tagihan.map(t => [t.nama + ' status', t.nama + ' judul', t.nama + ' dikirim', t.nama + ' terlambat', t.nama + ' tautan', t.nama + ' catatan']))]
-      .concat(daftar().map(p => [p.kode, p.nama, p.sekolah, p.kecamatan, p.peran, p.wa].concat(...D.tagihan.map(t => { const k = D.kiriman(p, t); return k ? [S.STATUS[k.status], k.judul, S.wib(k.waktu), k.terlambat ? 'ya' : 'tidak', k.tautan || k.berkas, k.catatan] : [S.STATUS.belum, '', '', '', '', '']; })))));
+    D.unduhCsv('tagihan-bimtek-pid-' + S.wib(Date.now()).slice(0, 10) + '.csv', [(D.admin() ? ['Kode', 'WhatsApp'] : []).concat(['Nama', 'Sekolah', 'Kecamatan', 'Tugas']).concat(...D.tagihan.map(t => [t.nama + ' status', t.nama + ' judul', t.nama + ' dikirim', t.nama + ' terlambat', t.nama + ' tautan', t.nama + ' catatan']))]
+      .concat(daftar().map(p => (D.admin() ? [p.kode, p.wa] : []).concat([p.nama, p.sekolah, p.kecamatan, p.peran]).concat(...D.tagihan.map(t => { const k = D.kiriman(p, t); return k ? [S.STATUS[k.status], k.judul, S.wib(k.waktu), k.terlambat ? 'ya' : 'tidak', k.tautan || k.berkas, k.catatan] : [S.STATUS.belum, '', '', '', '', '']; })))));
   }
 
   const badan = h('tbody'), jumlah = h('p', { class: 'redup kecil', style: 'margin:12px 0', role: 'status' });
   function isiTabel() {
     const d = daftar();
     jumlah.textContent = d.length + ' peserta';
-    S.ganti(badan, d.length ? d.map(p => h('tr', { class: p.aktif ? '' : 'nonaktif' }, h('td', null, h('button', { class: 'nama-tombol', type: 'button', onclick: () => D.rincianPeserta(p) }, p.nama), h('div', { class: 'sekolah' }, p.sekolah)), h('td', null, p.kecamatan), D.tagihan.map(t => h('td', null, S.lencana(D.status(p, t)))), h('td', { class: 'kode' }, p.kode),
-      h('td', { class: 'jangan-cetak' }, h('button', { class: 'teks-tombol', style: 'min-height:0;padding:0', type: 'button', onclick: () => formulir(p), 'aria-label': 'Ubah ' + p.nama }, 'Ubah'))))
-      : [h('tr', null, h('td', { colspan: 4 + D.tagihan.length }, D.data.peserta.length ? 'Tidak ada peserta yang cocok. Ubah pencarian atau saringan.' : 'Belum ada peserta. Tambah satu per satu, atau impor dari Excel.'))]);
+    S.ganti(badan, d.length ? d.map(p => h('tr', { class: p.aktif ? '' : 'nonaktif' }, h('td', null, h('button', { class: 'nama-tombol', type: 'button', onclick: () => D.rincianPeserta(p) }, p.nama), h('div', { class: 'sekolah' }, p.sekolah)), h('td', null, p.kecamatan), D.tagihan.map(t => h('td', null, S.lencana(D.status(p, t)))), D.admin() && h('td', { class: 'kode' }, p.kode),
+      D.admin() && h('td', { class: 'jangan-cetak' }, h('button', { class: 'teks-tombol', style: 'min-height:0;padding:0', type: 'button', onclick: () => formulir(p), 'aria-label': 'Ubah ' + p.nama }, 'Ubah'))))
+      : [h('tr', null, h('td', { colspan: 4 + D.tagihan.length }, D.data.peserta.length ? 'Tidak ada peserta yang cocok. Ubah pencarian atau saringan.' : D.admin() ? 'Belum ada peserta. Tambah satu per satu, atau impor dari Excel.' : 'Belum ada peserta.'))]);
   }
 
   function tampil() {
     const pilih = [['lengkap', 'Sudah mengirim semua'], ['kurang', 'Perlu diingatkan']].concat(...D.tagihan.map(t => S.URUT_STATUS.map(s => [t.id + '-' + s, t.nama + ': ' + S.STATUS[s].toLowerCase()])), [['nonaktif', 'Peserta nonaktif']]);
     if (!pilih.some(x => x[0] === saring)) saring = '';
-    S.ganti(D.main, D.kepala('Peserta', h('button', { class: 'tombol kecil', type: 'button', onclick: () => formulir() }, 'Tambah peserta'), h('button', { class: 'tombol garis kecil', type: 'button', onclick: impor }, 'Impor dari Excel'), h('button', { class: 'tombol garis kecil', type: 'button', onclick: unduh }, 'Unduh CSV'), h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => window.print() }, 'Cetak')),
-      h('div', { class: 'alat-tabel' }, h('input', { class: 'cari', type: 'search', placeholder: 'Cari nama, sekolah, atau kode', 'aria-label': 'Cari peserta', value: cari, oninput: e => { cari = e.target.value; isiTabel(); } }),
+    S.ganti(D.main, D.kepala('Peserta', ...(D.admin() ? [h('button', { class: 'tombol kecil', type: 'button', onclick: () => formulir() }, 'Tambah peserta'), h('button', { class: 'tombol garis kecil', type: 'button', onclick: impor }, 'Impor dari Excel')] : []), h('button', { class: 'tombol garis kecil', type: 'button', onclick: unduh }, 'Unduh CSV'), h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => window.print() }, 'Cetak')),
+      h('div', { class: 'alat-tabel' }, h('input', { class: 'cari', type: 'search', placeholder: D.admin() ? 'Cari nama, sekolah, atau kode' : 'Cari nama atau sekolah', 'aria-label': 'Cari peserta', value: cari, oninput: e => { cari = e.target.value; isiTabel(); } }),
         S.pilihan(D.data.kecamatan, kec, 'Semua kecamatan', { 'aria-label': 'Kecamatan', onchange: e => { kec = e.target.value; isiTabel(); } }),
         S.pilihan(pilih, saring, 'Semua status', { 'aria-label': 'Status', onchange: e => { saring = e.target.value; isiTabel(); } })),
-      jumlah, h('div', { class: 'bungkus-tabel' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Peserta'), h('th', null, 'Kecamatan'), D.tagihan.map(t => h('th', null, t.nama)), h('th', null, 'Kode'), h('th', { class: 'jangan-cetak' }, h('span', { class: 'sembunyi-visual' }, 'Ubah')))), badan)));
+      jumlah, h('div', { class: 'bungkus-tabel' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Peserta'), h('th', null, 'Kecamatan'), D.tagihan.map(t => h('th', null, t.nama)), D.admin() && [h('th', null, 'Kode'), h('th', { class: 'jangan-cetak' }, h('span', { class: 'sembunyi-visual' }, 'Ubah'))])), badan)));
     isiTabel();
   }
 

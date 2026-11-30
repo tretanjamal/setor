@@ -140,9 +140,9 @@
   /* Menjalankan Kode.gs di atas tiruan. */
   global.GasTiruan = function (kode, simpanan) {
     const g = buat(simpanan), nama = Object.keys(g.layanan);
-    const f = new Function(...nama, kode + '\n;return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru };')(...nama.map(n => g.layanan[n]));
+    const f = new Function(...nama, kode + '\n;return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, akunKabid: akunKabid };')(...nama.map(n => g.layanan[n]));
     return {
-      pasang: f.pasang, sandiBaru: f.sandiBaru, simpanan: g.simpanan, log: g.log,
+      pasang: f.pasang, sandiBaru: f.sandiBaru, akunKabid: f.akunKabid, simpanan: g.simpanan, log: g.log,
       buka: () => JSON.parse(f.doGet().isi),
       kirim: o => JSON.parse(f.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } }).isi)
     };
