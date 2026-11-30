@@ -142,6 +142,15 @@ uji('tagihan: tambah, ubah, nonaktif', () => {
   ok(s.kirim({ ...x, id: 'rpm2', aktif: false })); assert.equal(s.buka().data.tagihan.length, 2);
   galat(s.kirim({ ...x, tenggat: '' }), 'isian'); galat(s.kirim({ ...x, format: [] }), 'isian');
 });
+uji('baris serentak bernomor versi sama dibaca sebagai versi 1, 2, 3', () => {
+  const k = ok(daftar()).kode; for (let i = 0; i < 3; i++) ok(rpm(k));
+  baris('Kiriman').slice(1).forEach(b => { b[4] = '1'; });
+  assert.deepEqual(ok(s.kirim({ aksi: 'masuk', kode: k })).kiriman.map(x => x.versi), [1, 2, 3]);
+});
+uji('baris dobel dengan id klien sama dihitung sekali', () => {
+  const k = ok(daftar()).kode; ok(rpm(k)); baris('Kiriman').push([...baris('Kiriman')[1]]);
+  assert.equal(ok(s.kirim({ aksi: 'masuk', kode: k })).kiriman.length, 1);
+});
 uji('lebih dari 1000 baris', () => {
   const t = token();
   for (let g = 0; g < 3; g++) ok(s.kirim({ aksi: 'imporPeserta', token: t, baris: Array.from({ length: 400 }, (_, i) => ['P' + (g * 400 + i), 'SDN X', 'Omben']) }));

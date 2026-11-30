@@ -101,9 +101,12 @@ function tolak_(galat, pesan) {
 
 /* ---------- Spreadsheet ---------- */
 
+var BUKU_ = null; // Dibuka sekali per eksekusi.
+
 function buku_() {
+  if (BUKU_) return BUKU_;
   var id = PropertiesService.getScriptProperties().getProperty('BUKU');
-  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet();
+  return (BUKU_ = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActiveSpreadsheet());
 }
 
 function lembar_(nama) {
@@ -158,7 +161,15 @@ function ubah_(nama, baris, perubahan) {
 function kunci_(kerja) {
   var k = LockService.getScriptLock();
   if (!k.tryLock(25000)) tolak_('sibuk', 'Banyak kiriman masuk bersamaan. Coba lagi beberapa detik.');
-  try { return kerja(); } finally { k.releaseLock(); }
+  try {
+    // Buang hasil baca lama supaya baris yang baru ditulis eksekusi lain terlihat.
+    SpreadsheetApp.flush();
+    BUKU_ = null;
+    return kerja();
+  } finally {
+    SpreadsheetApp.flush();
+    k.releaseLock();
+  }
 }
 
 /* ---------- Alat bantu ---------- */
@@ -279,7 +290,10 @@ function cariPeserta_(kode) {
   tolak_('kode', 'Kode peserta tidak ditemukan. Periksa lagi 6 hurufnya, atau tanyakan ke panitia.');
 }
 
+/* Versi dihitung dari urutan baris, dan kiriman dengan id_klien yang sama hanya dihitung sekali.
+   Dengan begitu kiriman serentak tetap benar walau Google memberi hasil baca yang tertinggal. */
 function kiriman_() {
+  var urut = {}, lihat = {};
   return baca_('Kiriman').map(function (b) {
     return {
       _baris: b._baris, _berkas: String(b.berkas_id), _klien: String(b.id_klien), id: String(b.id), waktu: milidetik_(b.waktu), kode: String(b.kode),
@@ -287,6 +301,12 @@ function kiriman_() {
       berkas: String(b.berkas_nama), ukuran: Number(b.berkas_ukuran) || 0, adaBerkas: !!b.berkas_id, terlambat: ya_(b.terlambat),
       status: String(b.status) || 'menunggu', catatan: String(b.catatan), peninjau: String(b.peninjau), waktuTinjau: milidetik_(b.waktu_tinjau)
     };
+  }).filter(function (k) {
+    var ulang = k.kode + '|' + k._klien, i = k.kode + '|' + k.tagihan;
+    if (k._klien && lihat[ulang]) return false;
+    lihat[ulang] = true;
+    k.versi = urut[i] = (urut[i] || 0) + 1;
+    return true;
   });
 }
 
