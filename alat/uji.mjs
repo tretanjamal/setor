@@ -68,7 +68,8 @@ uji('MPI: tautan saja, berkas saja, kosong ditolak', () => {
   const k = ok(daftar()).kode, m = x => s.kirim({ aksi: 'kirim', kode: k, tagihan: 'mpi', judul: 'Gim', idKlien: klien(), ...x });
   assert.equal(ok(m({ tautan: 'yukmain.id/gim' })).tautan, 'https://yukmain.id/gim');
   ok(m({ tautan: 'https://docs.google.com/presentation/d/1a_B-c/edit?usp=sharing#slide=id.p' }));
-  ok(m({ berkas: pdf('a.pdf') })); galat(m({}), 'isian');
+  ok(m({ berkas: { nama: 'gim.html', data: Buffer.from('<!doctype html><p>Gim').toString('base64') } })); ok(m({ berkas: pdf('gim.zip', 'PK\x03\x04isi') })); galat(m({}), 'isian');
+  ['a.pdf', 'a.pptx', 'a.mp4'].forEach(n => galat(m({ berkas: pdf(n) }), 'berkas')); galat(m({ berkas: pdf('palsu.zip', 'bukan zip') }), 'berkas');
   ['javascript:alert(1)', 'https://', 'https://a b.com', 'data:text/html,x', 'https://localhost', 'https://a@b.com'].forEach(t => galat(m({ tautan: t }), 'isian'));
 });
 uji('berkas ditolak: jenis, isi palsu, kosong, terlalu besar, tanpa berkas', () => {
@@ -76,6 +77,10 @@ uji('berkas ditolak: jenis, isi palsu, kosong, terlalu besar, tanpa berkas', () 
   galat(rpm(k, { berkas: pdf('virus.exe') }), 'berkas'); galat(rpm(k, { berkas: pdf('a.pdf', 'MZ bukan pdf') }), 'berkas');
   galat(rpm(k, { berkas: pdf('a.pdf', '') }), 'berkas'); galat(rpm(k, { berkas: { nama: 'a.pdf', data: 'A'.repeat(14100000) } }), 'berkas');
   galat(rpm(k, { berkas: null }), 'isian'); assert.equal(Object.keys(s.simpanan.berkas).length, 0);
+});
+uji('RPM: PDF, DOCX, atau tautan diterima, jenis lain ditolak', () => {
+  const k = ok(daftar()).kode; ok(rpm(k)); ok(rpm(k, { berkas: pdf('a.docx', 'PK\x03\x04isi') })); ok(rpm(k, { berkas: null, tautan: 'https://docs.google.com/document/d/1/edit' }));
+  galat(rpm(k, { berkas: pdf('a.doc', '\xd0\xcf') }), 'berkas'); galat(rpm(k, { berkas: pdf('a.docx', 'bukan docx') }), 'berkas');
 });
 uji('nama berkas sangat panjang tetap diterima', () => { const k = ok(daftar()).kode; ok(rpm(k, { berkas: pdf('x'.repeat(190) + '.pdf') })); });
 uji('tidak bisa mengirim atas kode atau tagihan asing', () => { galat(rpm('AAAAAA'), 'kode'); galat(rpm(ok(daftar()).kode, { tagihan: 'xxx' }), 'isian'); });

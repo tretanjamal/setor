@@ -11,10 +11,10 @@
   document.body.prepend(
     h('a', { class: 'lewati', href: '#isi' }, 'Langsung ke isi'),
     h('header', { class: 'kepala' },
-      h('a', { class: 'merek', href: S.akar('') }, S.lambang(), 'Setor'),
+      h('a', { class: 'merek', href: S.akar('') }, S.lambang(), 'Rak Karya'),
       h('nav', { class: 'navigasi', 'aria-label': 'Menu utama' }, menu.map(([j, t]) => h('a', { href: alamat(j), 'aria-current': j === kini && 'page' }, t)))));
   document.querySelector('main').id = 'isi';
-  document.body.append(h('footer', { class: 'kaki' }, h('div', null, h('span', null, 'Setor, portal tagihan Bimtek Pemanfaatan PID Jenjang SD Kabupaten Sampang'), h('a', { href: 'https://yukmain.id/' }, 'yukmain.id'))));
+  document.body.append(h('footer', { class: 'kaki' }, h('div', null, h('span', null, 'Rak Karya, portal tagihan Bimtek Pemanfaatan PID Jenjang SD Kabupaten Sampang'), h('a', { href: 'https://yukmain.id/' }, 'yukmain.id'))));
 
   if (S.contoh) {
     document.body.prepend(h('div', { class: 'pita jangan-cetak' }, 'Mode contoh: semua nama dan kiriman di sini rekaan. ', h('button', { type: 'button', onclick: S.keluarContoh }, 'Keluar dari mode contoh')));

@@ -27,7 +27,7 @@
     const nama = d.tagihan.map(t => t.nama);
     S.ganti(lidah, d.kegiatan, h('br'), h('span', { style: 'font-weight:400' }, [d.penyelenggara, S.rentang(d.mulai, d.selesai)].filter(Boolean).join(', ')));
     if (nama.join() !== lamaNama) { lamaNama = nama.join(); S.ganti(kertas, nama.slice(0, 3).map(n => h('div', { class: 'lembar' }, n))); }
-    judul.textContent = 'Setor ' + (nama.length > 2 ? 'tagihan Bimtek' : nama.join(' dan ')) + ' Anda di sini';
+    judul.textContent = 'Kumpulkan ' + (nama.length > 2 ? 'tagihan Bimtek' : nama.join(' dan ')) + ' Anda di sini';
     ket.textContent = 'Buka map Anda dengan kode peserta, masukkan berkasnya, lalu pantau sampai diterima.';
     const t = d.tagihan.map(x => x.tenggat).filter(Boolean), dekat = t.filter(x => x > Date.now()).sort((a, b) => a - b)[0];
     tenggat.textContent = !t.length ? '' : dekat ? 'Ditunggu sampai ' + S.tenggat(dekat) + ' (' + S.sisa(dekat) + ').' : d.terimaTerlambat ? 'Tenggat sudah lewat. Kiriman masih diterima dan ditandai terlambat.' : 'Tenggat sudah lewat.';

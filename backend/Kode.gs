@@ -1,5 +1,5 @@
 /* =====================================================================
-   SETOR: backend Portal Tagihan Bimtek PID Jenjang SD Kab. Sampang
+   RAK KARYA: backend Portal Tagihan Bimtek PID Jenjang SD Kab. Sampang
    Data disimpan di Spreadsheet ini, berkas disimpan di Google Drive.
 
    Pemasangan: tempel seluruh berkas ini di Ekstensi > Apps Script,
@@ -36,8 +36,8 @@ var PENGATURAN_AWAL = [
 ];
 
 var TAGIHAN_AWAL = [
-  ['rpm', 'RPM', 'Rencana Pembelajaran Mendalam', 'Satu RPM yang memanfaatkan Papan Interaktif Digital dalam langkah pembelajarannya.', 'berkas', 'pdf,doc,docx', '10', '2026-12-03 23:59', '1', 'ya'],
-  ['mpi', 'MPI', 'Media Pembelajaran Interaktif', 'Satu media interaktif yang dipakai di RPM Anda. Kirim tautannya, atau unggah berkasnya.', 'keduanya', 'pptx,ppt,pdf,html,zip,mp4', '15', '2026-12-03 23:59', '2', 'ya']
+  ['rpm', 'RPM', 'Rencana Pembelajaran Mendalam', 'Satu RPM yang memanfaatkan Papan Interaktif Digital dalam langkah pembelajarannya. Unggah berkasnya, atau kirim tautannya.', 'keduanya', 'pdf,docx', '10', '2026-12-03 23:59', '1', 'ya'],
+  ['mpi', 'MPI', 'Media Pembelajaran Interaktif', 'Satu media interaktif yang dipakai di RPM Anda. Kirim tautan langsungnya, atau unggah berkas HTML atau ZIP.', 'keduanya', 'html,zip', '15', '2026-12-03 23:59', '2', 'ya']
 ];
 
 var KECAMATAN = ['Banyuates', 'Camplong', 'Jrengik', 'Karang Penang', 'Kedungdung', 'Ketapang', 'Omben', 'Pangarengan', 'Robatal', 'Sampang', 'Sokobanah', 'Sreseh', 'Tambelangan', 'Torjun'];
@@ -491,7 +491,7 @@ function folder_(t) {
     if (ada && ada !== id) return DriveApp.getFolderById(ada);
     var indukId = prop.getProperty('FOLDER'), induk = null;
     if (indukId) { try { induk = DriveApp.getFolderById(indukId); } catch (x) {} }
-    if (!induk) { induk = DriveApp.createFolder('Setor: berkas tagihan Bimtek PID SD'); prop.setProperty('FOLDER', induk.getId()); }
+    if (!induk) { induk = DriveApp.createFolder('Rak Karya: berkas tagihan Bimtek PID SD'); prop.setProperty('FOLDER', induk.getId()); }
     var f = induk.createFolder(t.nama);
     prop.setProperty(kunci, f.getId());
     return f;
@@ -695,7 +695,7 @@ function simpanTagihan_(m, siapa) {
 /* ---------- Pemasangan, dijalankan dari editor atau menu Spreadsheet ---------- */
 
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Setor')
+  SpreadsheetApp.getUi().createMenu('Rak Karya')
     .addItem('Pasang atau perbaiki tab', 'pasang').addItem('Buat sandi baru untuk panitia', 'sandiBaru').addToUi();
 }
 
@@ -745,5 +745,5 @@ function sandiBaru() {
 
 function beritahu_(pesan) {
   Logger.log(pesan);
-  try { SpreadsheetApp.getUi().alert('Setor', pesan, SpreadsheetApp.getUi().ButtonSet.OK); } catch (x) {}
+  try { SpreadsheetApp.getUi().alert('Rak Karya', pesan, SpreadsheetApp.getUi().ButtonSet.OK); } catch (x) {}
 }

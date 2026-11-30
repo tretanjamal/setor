@@ -1,5 +1,5 @@
-/* Server lokal: node alat/server-lokal.mjs lalu buka http://localhost:5178/setor/
-   Situs dilayani di /setor/ seperti di yukmain.id. /api menjalankan backend/Kode.gs di atas tiruan Google. */
+/* Server lokal: node alat/server-lokal.mjs lalu buka http://localhost:5178/karya/
+   Situs dilayani di /karya/ seperti di yukmain.id. /api menjalankan backend/Kode.gs di atas tiruan Google. */
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -20,7 +20,7 @@ http.createServer((minta, balas) => {
     minta.on('end', () => { balas.setHeader('Content-Type', 'application/json'); balas.end(JSON.stringify(mesin.kirim(Buffer.concat(isi).toString('utf8')))); });
     return;
   }
-  if (!url.pathname.startsWith('/setor/')) { balas.writeHead(302, { Location: '/setor/' }); return balas.end(); }
+  if (!url.pathname.startsWith('/karya/')) { balas.writeHead(302, { Location: '/karya/' }); return balas.end(); }
   let f = path.join(AKAR, decodeURIComponent(url.pathname.slice(7)));
   if (!f.startsWith(AKAR)) { balas.writeHead(403); return balas.end(); }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
@@ -30,4 +30,4 @@ http.createServer((minta, balas) => {
   // Di server lokal, portal memakai backend tiruan bila API_URL masih kosong.
   if (f.endsWith('config.js')) return balas.end(fs.readFileSync(f, 'utf8').replace(/API_URL: '[^']*'/, "API_URL: '/api'"));
   fs.createReadStream(f).pipe(balas);
-}).listen(PORT, '127.0.0.1', () => console.log('http://localhost:' + PORT + '/setor/'));
+}).listen(PORT, '127.0.0.1', () => console.log('http://localhost:' + PORT + '/karya/'));

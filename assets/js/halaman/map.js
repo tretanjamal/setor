@@ -77,19 +77,33 @@
     const kelas = S.pilihan(['1', '2', '3', '4', '5', '6'].map(x => [x, 'Kelas ' + x]), k ? k.kelas : '', 'Pilih kelas');
     const tautan = t.cara !== 'berkas' && h('input', { type: 'text', inputmode: 'url', maxlength: 1000, autocomplete: 'off', value: k ? k.tautan : '', placeholder: 'https://' });
     const berkas = t.cara !== 'tautan' && S.pilihBerkas(t.format, t.maksMb, galat);
+    // Bila dua cara tersedia, peserta memilih satu. Hanya cara yang dipilih yang dikirim.
+    let cara = !tautan ? 'berkas' : !berkas ? 'tautan' : k ? (k.adaBerkas ? 'berkas' : 'tautan') : t.id === 'rpm' ? 'berkas' : 'tautan';
+    const ruasTautan = tautan && S.ruas('Tautan ' + t.nama, tautan, 'Pastikan siapa pun yang punya tautan bisa membukanya. Di Google Drive: Bagikan, lalu Siapa saja yang memiliki link.');
+    const ruasBerkas = berkas && h('div', { class: 'ruas' }, h('span', { class: 'label' }, 'Berkas ' + t.nama), berkas.el);
+    const pilihCara = tautan && berkas && h('fieldset', { class: 'pilih-cara' }, h('legend', { class: 'label' }, 'Cara mengirim ' + t.nama),
+      [['berkas', 'Unggah berkas', t.format.map(x => x.toUpperCase()).join(' atau ')], ['tautan', 'Kirim tautan', 'Google Drive, Canva, situs, dan lainnya']].map(([v, l, ket]) => {
+        const r = h('input', { type: 'radio', name: 'cara-' + t.id, value: v, onchange: () => { cara = v; galat.textContent = ''; aturCara(); } });
+        r.checked = v === cara;
+        return h('label', null, r, h('span', null, h('b', null, l), h('small', null, ket)));
+      }));
+    function aturCara() {
+      if (ruasTautan) ruasTautan.hidden = cara !== 'tautan';
+      if (ruasBerkas) ruasBerkas.hidden = cara !== 'berkas';
+    }
+    aturCara();
     const tombol = h('button', { class: 'tombol', 'data-proses': 'Mengirim, jangan tutup halaman…' }, k ? 'Kirim ulang ' + t.nama : 'Kirim ' + t.nama);
     const form = h('form', { class: 'isian' },
       S.ruas('Judul ' + t.nama, judul),
       h('div', { class: 'dua' }, S.ruas('Mata pelajaran (boleh kosong)', mapel), S.ruas('Kelas (boleh kosong)', kelas)),
       h('datalist', { id: 'daftar-mapel' }, ['Bahasa Indonesia', 'Matematika', 'IPAS', 'Pendidikan Pancasila', 'Bahasa Inggris', 'Bahasa Madura', 'PAI dan Budi Pekerti', 'PJOK', 'Seni Rupa', 'Seni Musik', 'Koding dan Kecerdasan Artifisial'].map(m => h('option', { value: m }))),
-      tautan && S.ruas(berkas ? 'Tautan (isi ini atau pilih berkas)' : 'Tautan', tautan, 'Pastikan siapa pun yang punya tautan bisa membukanya. Di Google Drive: Bagikan, lalu Siapa saja yang memiliki link.'),
-      berkas && h('div', { class: 'ruas' }, h('span', { class: 'label' }, 'Berkas ' + t.nama), berkas.el),
+      pilihCara, ruasBerkas, ruasTautan,
       galat, h('div', { class: 'deret' }, tombol, k && h('button', { class: 'teks-tombol', type: 'button', onclick: () => { terbuka = ''; gambar(); } }, 'Batal')));
     S.kirimForm(form, tombol, galat, async () => {
-      const b = berkas && berkas.ambil(), isi = { kode: orang.kode, tagihan: t.id, judul: judul.value, mapel: mapel.value, kelas: kelas.value, idKlien: idKlien.v };
-      if (tautan) isi.tautan = tautan.value;
+      const b = cara === 'berkas' && berkas.ambil(), isi = { kode: orang.kode, tagihan: t.id, judul: judul.value, mapel: mapel.value, kelas: kelas.value, idKlien: idKlien.v };
+      if (cara === 'tautan') isi.tautan = tautan.value;
       if (b) isi.berkas = { nama: b.name, data: await S.bacaBase64(b) };
-      if (!b && !(tautan && tautan.value.trim())) throw Object.assign(new Error(!tautan ? 'Pilih berkas ' + t.nama + ' yang akan dikirim.' : !berkas ? 'Tempel tautan ' + t.nama + '.' : 'Isi tautan atau pilih berkas.'), { galat: 'isian' });
+      if (cara === 'berkas' ? !b : !tautan.value.trim()) throw Object.assign(new Error(cara === 'berkas' ? 'Pilih berkas ' + t.nama + ' yang akan dikirim.' : 'Tempel tautan ' + t.nama + '.'), { galat: 'isian' });
       const cegah = e => { e.preventDefault(); };
       window.addEventListener('beforeunload', cegah);
       try {

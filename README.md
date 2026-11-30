@@ -1,21 +1,21 @@
-# Setor
+# Rak Karya
 
 Portal pengumpulan tagihan (RPM dan MPI) peserta Bimtek Pemanfaatan Papan Interaktif Digital (PID) Jenjang SD Kabupaten Sampang, beserta dashboard pemantauannya.
 
-Terbit di **https://yukmain.id/setor/**. Data disimpan di Google Spreadsheet, berkas di Google Drive.
+Terbit di **https://yukmain.id/karya/**. Data disimpan di Google Spreadsheet, berkas di Google Drive.
 
 | Halaman | Alamat | Untuk |
 | --- | --- | --- |
-| Beranda | `/setor/` | Peserta: buka map, lihat tagihan |
-| Daftar | `/setor/daftar/` | Peserta: mendapat kode 6 huruf |
-| Map saya | `/setor/map/` | Peserta: kirim, pantau, perbaiki |
-| Panduan | `/setor/panduan/` | Peserta |
-| Ringkasan | `/setor/dasbor/` | Panitia: kemajuan, rak map, pengingat WhatsApp |
-| Tinjau | `/setor/dasbor/tinjau/` | Panitia: terima atau minta perbaikan |
-| Peserta | `/setor/dasbor/peserta/` | Panitia: tambah, impor, unduh CSV, cetak kode |
-| Pengaturan | `/setor/dasbor/pengaturan/` | Panitia: tenggat, tagihan, kode kegiatan, sandi |
+| Beranda | `/karya/` | Peserta: buka map, lihat tagihan |
+| Daftar | `/karya/daftar/` | Peserta: mendapat kode 6 huruf |
+| Map saya | `/karya/map/` | Peserta: kirim, pantau, perbaiki |
+| Panduan | `/karya/panduan/` | Peserta |
+| Ringkasan | `/karya/dasbor/` | Panitia: kemajuan, rak map, pengingat WhatsApp |
+| Tinjau | `/karya/dasbor/tinjau/` | Panitia: terima atau minta perbaikan |
+| Peserta | `/karya/dasbor/peserta/` | Panitia: tambah, impor, unduh CSV, cetak kode |
+| Pengaturan | `/karya/dasbor/pengaturan/` | Panitia: tenggat, tagihan, kode kegiatan, sandi |
 
-Coba tanpa data asli: https://yukmain.id/setor/?contoh=1
+Coba tanpa data asli: https://yukmain.id/karya/?contoh=1
 
 ## Struktur
 
@@ -40,4 +40,4 @@ node alat/versi.mjs          Naikkan versi setelah mengubah CSS atau JS
 node alat/sambung.mjs URL    Sambungkan ke Spreadsheet dan terbitkan
 ```
 
-Setelah mendorong perubahan ke repo ini, jalankan ulang penerbit Yuk Main: `gh workflow run terbitkan.yml --repo tretanjamal/yukmain`. Tanpa itu, perubahan baru tampil pada penerbitan harian pukul 03.00 WIB.
+Setelah mendorong perubahan ke repo ini, jalankan ulang penerbit Yuk Main (nama repo ini tetap `setor`, alamat lama `/setor/` dialihkan ke `/karya/`): `gh workflow run terbitkan.yml --repo tretanjamal/yukmain`. Tanpa itu, perubahan baru tampil pada penerbitan harian pukul 03.00 WIB.

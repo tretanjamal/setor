@@ -38,4 +38,4 @@ jalan('git', 'add', 'assets/js/config.js', '*.html');
 jalan('git', 'commit', '-m', 'Sambungkan portal ke Spreadsheet');
 jalan('git', 'push');
 jalan('gh', 'workflow', 'run', 'terbitkan.yml', '--repo', 'tretanjamal/yukmain');
-console.log('\nSelesai. Portal aktif di https://yukmain.id/setor/ dalam 1 sampai 2 menit.');
+console.log('\nSelesai. Portal aktif di https://yukmain.id/karya/ dalam 1 sampai 2 menit.');
