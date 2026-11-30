@@ -10,6 +10,7 @@ Terbit di **https://yukmain.id/karya/**. Data disimpan di Google Spreadsheet, be
 | Daftar | `/karya/daftar/` | Peserta: membuat nama pengguna dan sandi |
 | Map saya | `/karya/map/` | Peserta: kirim, pantau, perbaiki |
 | Panduan | `/karya/panduan/` | Peserta |
+| Kebijakan privasi | `/karya/privasi/` | Umum, dipakai layar persetujuan Google |
 | Ringkasan | `/karya/dasbor/` | Panitia: kemajuan, rak map, pengingat WhatsApp |
 | Tinjau | `/karya/dasbor/tinjau/` | Panitia: terima atau minta perbaikan |
 | Peserta | `/karya/dasbor/peserta/` | Panitia: tambah, impor, atur akun, unduh CSV |

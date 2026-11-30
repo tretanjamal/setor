@@ -48,6 +48,10 @@
 .tanya summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .tanya details p { padding: 8px 0 4px; }
 
+.privasi section { display: grid; gap: 8px; }
+.privasi h2 { font-size: 1.25rem; }
+.privasi ul { list-style: disc; padding-left: 22px; display: grid; gap: 6px; max-width: 68ch; }
+
 /* Map peserta */
 .identitas { display: flex; gap: 16px 40px; justify-content: space-between; align-items: end; flex-wrap: wrap; }
 .identitas h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
