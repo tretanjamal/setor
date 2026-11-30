@@ -1,4 +1,4 @@
-/* Beranda: masuk dengan kode peserta, daftar tagihan, dan kemajuan bersama. */
+/* Beranda: masuk, daftar tagihan, dan kemajuan bersama. */
 (function () {
   'use strict';
   const S = window.Setor, h = S.h, main = document.querySelector('main');
@@ -9,14 +9,9 @@
     pendaftaran: true, pengumpulan: true, tagihan: [{ nama: 'RPM' }, { nama: 'MPI' }], awal: true
   };
 
-  const kode = h('input', { class: 'kotak-kode', name: 'kode', required: true, maxlength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABC234' });
-  const galat = h('p', { class: 'galat', role: 'alert' }), buka = h('button', { class: 'tombol', 'data-proses': 'Membuka map…' }, 'Buka map saya');
-  const formulir = h('form', { class: 'isian' }, S.ruas('Kode peserta', kode, '6 huruf dan angka yang Anda terima saat mendaftar.'), galat, buka);
-  S.kirimForm(formulir, buka, galat, async () => {
-    const d = await S.api('masuk', { kode: kode.value });
-    S.simpan.taruh('kode', d.peserta.kode);
-    location.href = S.akar('map/');
-  });
+  const keMap = () => { location.href = S.akar('map/'); };
+  const formulir = S.akun.formulir(keMap), google = h('div');
+  let googleSiap = false;
 
   const lidah = h('div', { class: 'lidah' }), kertas = h('div', { class: 'kertas-belakang', 'aria-hidden': 'true' });
   const judul = h('h1'), ket = h('p'), tenggat = h('p', { class: 'tenggat' }), kartu = h('div', { class: 'kartu-kode' }), bawah = h('div');
@@ -28,15 +23,17 @@
     S.ganti(lidah, d.kegiatan, h('br'), h('span', { style: 'font-weight:400' }, [d.penyelenggara, S.rentang(d.mulai, d.selesai)].filter(Boolean).join(', ')));
     if (nama.join() !== lamaNama) { lamaNama = nama.join(); S.ganti(kertas, nama.slice(0, 3).map(n => h('div', { class: 'lembar' }, n))); }
     judul.textContent = 'Kumpulkan ' + (nama.length > 2 ? 'tagihan Bimtek' : nama.join(' dan ')) + ' Anda di sini';
-    ket.textContent = 'Buka map Anda dengan kode peserta, masukkan berkasnya, lalu pantau sampai diterima.';
+    ket.textContent = 'Masuk, kirim berkas atau tautannya, lalu pantau sampai diterima.';
     const t = d.tagihan.map(x => x.tenggat).filter(Boolean), dekat = t.filter(x => x > Date.now()).sort((a, b) => a - b)[0];
     tenggat.textContent = !t.length ? '' : dekat ? 'Ditunggu sampai ' + S.tenggat(dekat) + ' (' + S.sisa(dekat) + ').' : d.terimaTerlambat ? 'Tenggat sudah lewat. Kiriman masih diterima dan ditandai terlambat.' : 'Tenggat sudah lewat.';
-    const punya = S.simpan.ambil('kode');
+    const punya = S.akun.token();
     S.ganti(kartu,
       !S.tersambung ? [h('h2', null, 'Belum dibuka'), h('p', null, 'Panitia sedang menyiapkan portal. Kembali lagi sebentar, atau lihat dulu cara kerjanya di mode contoh.'), h('button', { class: 'tombol', type: 'button', onclick: S.mulaiContoh }, 'Coba mode contoh')]
-        : [h('h2', null, 'Buka map'), punya && h('a', { class: 'tombol', href: S.akar('map/') }, 'Lanjutkan dengan kode ' + punya), formulir,
-          d.pendaftaran && h('div', { class: 'atau' }, h('p', null, 'Belum punya kode?'), h('a', { class: 'tombol garis', style: 'margin-top:10px;width:100%', href: S.akar('daftar/') }, 'Daftar sebagai peserta')),
-          S.contoh && sessionStorage.getItem('setor.contoh.kodePeserta') && h('p', { class: 'kecil' }, 'Coba masuk dengan kode contoh ', h('button', { class: 'teks-tombol', type: 'button', onclick: () => { kode.value = sessionStorage.getItem('setor.contoh.kodePeserta'); kode.focus(); } }, sessionStorage.getItem('setor.contoh.kodePeserta')))]);
+        : punya ? [h('h2', null, 'Map Anda'), h('p', null, 'Anda masuk sebagai ', h('b', null, S.simpan.ambil('nama') || 'peserta'), '.'), h('a', { class: 'tombol', href: S.akar('map/') }, 'Buka map saya'), h('button', { class: 'teks-tombol', type: 'button', onclick: () => { S.akun.lepas(); atas(d); } }, 'Masuk dengan akun lain')]
+          : [h('h2', null, 'Masuk'), google, formulir,
+            d.pendaftaran && h('div', { class: 'atau' }, h('p', null, 'Belum punya akun?'), h('a', { class: 'tombol garis', style: 'margin-top:10px;width:100%', href: S.akar('daftar/') }, 'Daftar sebagai peserta')),
+            S.contoh && h('button', { class: 'teks-tombol', style: 'justify-self:start', type: 'button', onclick: formulir.isiContoh }, 'Isi akun contoh')]);
+    if (d.googleClientId && !googleSiap && !punya) { googleSiap = true; const t = S.akun.google(d.googleClientId, 'signin_with', S.akun.terimaGoogle(keMap)); if (t) S.ganti(google, t); }
   }
 
   function isiBawah(d) {

@@ -3,13 +3,14 @@
   'use strict';
   const S = window.Setor, h = S.h;
   const langkah = [
-    ['Daftar sekali', ['Buka ', h('a', { href: S.akar('daftar/') }, 'halaman daftar'), ', isi kode kegiatan dari panitia, nama, dan sekolah Anda.']],
-    ['Simpan kode peserta', ['Kode 6 huruf muncul setelah mendaftar. Foto atau catat kodenya.']],
-    ['Buka map dan kirim', ['Masuk dengan kode peserta, isi judul, pilih “Unggah berkas” atau “Kirim tautan”, lalu tekan Kirim. RPM berupa PDF atau DOCX. MPI berupa tautan langsung, berkas HTML, atau ZIP. Cap “Masuk” menandakan kiriman sudah tersimpan.']],
+    ['Daftar sekali', ['Buka ', h('a', { href: S.akar('daftar/') }, 'halaman daftar'), ', isi kode kegiatan dari panitia, data Anda, lalu buat nama pengguna dan sandi.']],
+    ['Masuk', ['Pakai nama pengguna atau nomor WhatsApp, dan sandi Anda. Di perangkat sendiri Anda tetap masuk sampai 30 hari. Di komputer bersama, tekan Keluar setelah selesai.']],
+    ['Kirim', ['Di map Anda, isi judul, pilih “Unggah berkas” atau “Kirim tautan”, lalu tekan Kirim. RPM berupa PDF atau DOCX. MPI berupa tautan langsung, berkas HTML, atau ZIP. Cap “Masuk” menandakan kiriman sudah tersimpan.']],
     ['Pantau hasil tinjauan', ['Buka map lagi kapan saja. Bila statusnya “Perlu perbaikan”, baca catatannya lalu kirim ulang.']]
   ];
   const tanya = [
-    ['Saya lupa kode peserta', 'Tanyakan ke panitia. Panitia bisa mencarinya dari nama Anda.'],
+    ['Saya lupa nama pengguna', 'Masuk dengan nomor WhatsApp yang Anda daftarkan.'],
+    ['Saya lupa sandi', 'Minta panitia menggantinya, lalu masuk dengan sandi baru itu dan ganti lewat Map saya.'],
     ['Berkas saya terlalu besar', 'Perkecil gambar atau video di dalamnya. Bila masih terlalu besar, unggah ke Google Drive, lalu pilih “Kirim tautan” dan tempel tautannya.'],
     ['Tautan saya tidak bisa dibuka peninjau', 'Di Google Drive atau Canva, buka menu Bagikan dan pilih “Siapa saja yang memiliki link”. Coba buka tautannya di jendela penyamaran sebelum mengirim.'],
     ['Sinyal putus saat mengirim', 'Tekan Kirim sekali lagi di halaman yang sama. Kiriman yang sudah masuk tidak akan tercatat dua kali.'],

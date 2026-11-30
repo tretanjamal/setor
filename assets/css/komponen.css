@@ -44,8 +44,15 @@
 .ruas [aria-invalid='true'] { border-color: var(--revisi) !important; }
 .galat { color: #a11f37; font-weight: 600; }
 .galat:empty { display: none; }
-.kotak-kode { font: 700 1.75rem/1 var(--judul) !important; letter-spacing: .18em; text-transform: uppercase; }
-.kotak-kode::placeholder { color: #98a3bf; }
+.isi-sandi { position: relative; }
+.isi-sandi input { padding-right: 112px !important; }
+.lihat-sandi { position: absolute; right: 4px; top: 4px; height: 40px; padding: 0 10px; border: 0; background: none; color: var(--pena); font-weight: 600; font-size: .9375rem; cursor: pointer; border-radius: 4px; }
+.lihat-sandi:hover { background: var(--pena-muda); }
+.masuk-google { display: grid; gap: 12px; }
+.tombol-google { min-height: 44px; }
+.tombol-google.sibuk { opacity: .5; pointer-events: none; }
+.pemisah { display: flex; align-items: center; gap: 12px; color: var(--tinta-2); max-width: none; }
+.pemisah::before, .pemisah::after { content: ''; flex: 1; border-top: 1px solid var(--garis); }
 .pilih-berkas { border: 2px dashed #8b97b8; border-radius: 6px; background: #fff; padding: 18px; display: grid; gap: 4px; cursor: pointer; text-align: left; position: relative; }
 .pilih-berkas:hover, .pilih-berkas.seret { border-color: var(--pena); background: var(--pena-muda); }
 .pilih-berkas:focus-within { outline: 3px solid var(--pena); outline-offset: 2px; }

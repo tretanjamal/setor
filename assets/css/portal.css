@@ -38,7 +38,7 @@
 /* Halaman tunggal: daftar, panduan */
 .halaman { display: grid; gap: 26px; padding-top: 28px; max-width: 760px; margin: 0 auto; }
 .lembar-besar { background: var(--kertas); padding: clamp(22px, 4vw, 40px); border-radius: 4px; display: grid; gap: 24px; }
-.kode-baru { font: 900 clamp(2.5rem, 11vw, 4.5rem)/1 var(--judul); font-stretch: 112%; letter-spacing: .08em; background: var(--map); padding: 22px 24px; border-radius: 4px; text-align: center; user-select: all; }
+.kode-baru { font: 900 clamp(1.75rem, 7vw, 3.25rem)/1.05 var(--judul); font-stretch: 112%; letter-spacing: 0; overflow-wrap: anywhere; background: var(--map); padding: 22px 24px; border-radius: 4px; text-align: center; user-select: all; }
 .langkah { counter-reset: n; display: grid; gap: 22px; }
 .langkah > li { counter-increment: n; display: grid; grid-template-columns: 48px 1fr; gap: 16px; }
 .langkah > li::before { content: counter(n); font: 900 1.375rem/48px var(--judul); text-align: center; background: var(--map); height: 48px; border-radius: 4px; }
@@ -51,7 +51,8 @@
 /* Map peserta */
 .identitas { display: flex; gap: 16px 40px; justify-content: space-between; align-items: end; flex-wrap: wrap; }
 .identitas h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
-.identitas .kode { font: 800 1.5rem/1.1 var(--judul); letter-spacing: .1em; }
+.akun-saya { min-width: 0; overflow-wrap: anywhere; }
+.akun-saya .teks-tombol { color: inherit; padding-left: 0; }
 .isi-map { margin-top: 28px; display: grid; gap: 18px; }
 .setoran { background: var(--kertas); border-radius: 4px; padding: clamp(20px, 3vw, 32px); display: grid; gap: 18px; position: relative; }
 .setoran .atas { display: flex; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap; align-items: start; }

@@ -7,12 +7,12 @@ Terbit di **https://yukmain.id/karya/**. Data disimpan di Google Spreadsheet, be
 | Halaman | Alamat | Untuk |
 | --- | --- | --- |
 | Beranda | `/karya/` | Peserta: buka map, lihat tagihan |
-| Daftar | `/karya/daftar/` | Peserta: mendapat kode 6 huruf |
+| Daftar | `/karya/daftar/` | Peserta: membuat nama pengguna dan sandi |
 | Map saya | `/karya/map/` | Peserta: kirim, pantau, perbaiki |
 | Panduan | `/karya/panduan/` | Peserta |
 | Ringkasan | `/karya/dasbor/` | Panitia: kemajuan, rak map, pengingat WhatsApp |
 | Tinjau | `/karya/dasbor/tinjau/` | Panitia: terima atau minta perbaikan |
-| Peserta | `/karya/dasbor/peserta/` | Panitia: tambah, impor, unduh CSV, cetak kode |
+| Peserta | `/karya/dasbor/peserta/` | Panitia: tambah, impor, atur akun, unduh CSV |
 | Pengaturan | `/karya/dasbor/pengaturan/` | Panitia: tenggat, tagihan, kode kegiatan, sandi |
 
 Coba tanpa data asli: https://yukmain.id/karya/?contoh=1
@@ -27,6 +27,7 @@ assets/js/inti/  alat, api, kerangka, dasbor (dipakai bersama)
 assets/js/halaman/                     Satu berkas per halaman
 assets/js/contoh/                      Mode contoh (menjalankan Kode.gs yang asli)
 backend/Kode.gs                        Backend Apps Script
+backend/Google.gs                      Masuk dengan Google (opsional)
 alat/            uji, server lokal, sambung, versi
 docs/pemasangan.md                     Cara menyambungkan Spreadsheet
 ```

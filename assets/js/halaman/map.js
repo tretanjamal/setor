@@ -6,19 +6,39 @@
 
   if (!S.tersambung) { main.append(h('div', { class: 'halaman' }, h('h1', null, 'Map saya'), h('div', { class: 'pesan ingat' }, h('b', null, 'Pengumpulan belum dibuka'), h('p', null, 'Panitia sedang menyiapkan portal.'), h('button', { class: 'tombol kecil', type: 'button', onclick: S.mulaiContoh }, 'Coba mode contoh')))); return; }
 
-  function mintaKode(pesan) {
-    const kode = h('input', { class: 'kotak-kode', required: true, maxlength: 8, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABC234' });
-    const galat = h('p', { class: 'galat', role: 'alert' }, pesan || ''), tombol = h('button', { class: 'tombol', 'data-proses': 'Membuka map…' }, 'Buka map saya');
-    const form = h('form', { class: 'isian' }, S.ruas('Kode peserta', kode, '6 huruf dan angka yang Anda terima saat mendaftar.'), galat, tombol);
-    S.kirimForm(form, tombol, galat, () => buka(kode.value));
-    S.ganti(main, h('div', { class: 'halaman' }, h('h1', null, 'Map saya'), h('div', { class: 'lembar-besar' }, form, h('p', null, 'Belum punya kode? ', h('a', { href: S.akar('daftar/') }, 'Daftar sebagai peserta'), '. Lupa kode? Tanyakan ke panitia.'))));
+  function mintaMasuk(pesan) {
+    const google = h('div');
+    S.ganti(main, h('div', { class: 'halaman' }, h('h1', null, 'Map saya'), h('div', { class: 'lembar-besar' }, google, S.akun.formulir(d => buka(d), pesan), h('p', null, 'Belum punya akun? ', h('a', { href: S.akar('daftar/') }, 'Daftar sebagai peserta'), '. Lupa sandi? Minta panitia menggantinya.'))));
+    S.api('info').then(i => { const t = S.akun.google(i.googleClientId, 'signin_with', S.akun.terimaGoogle(d => buka(d))); if (t) S.ganti(google, t); }).catch(() => {});
   }
 
-  async function buka(kode) {
-    const [i, d] = await Promise.all([S.api('info'), S.api('masuk', { kode })]);
+  async function buka(dataMasuk) {
+    const [i, d] = await Promise.all([S.api('info'), dataMasuk || S.api('saya', { token: S.akun.token() })]);
     info = i; orang = d.peserta; kiriman = d.kiriman;
-    S.simpan.taruh('kode', orang.kode);
+    S.simpan.taruh('nama', orang.nama);
     gambar();
+  }
+
+  /* Aksi yang memakai sesi. Bila sesinya habis, peserta diminta masuk lagi. */
+  async function aksi(nama, isi, waktu) {
+    try { return await S.api(nama, { ...isi, token: S.akun.token() }, waktu); } catch (x) {
+      if (x.galat === 'sesi') { S.akun.lepas(); mintaMasuk(x.message); }
+      throw x;
+    }
+  }
+
+  function gantiSandi() {
+    const username = h('input', { required: true, minlength: 4, maxlength: 30, autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false' }), lama = S.akun.sandi({ autocomplete: 'current-password' }), baru = S.akun.sandi({ minlength: 6, autocomplete: 'new-password' });
+    const galat = h('p', { class: 'galat', role: 'alert' }), tombol = h('button', { class: 'tombol', 'data-proses': 'Menyimpan…' }, 'Simpan sandi');
+    const form = h('form', { class: 'isian' }, !orang.username && S.ruas('Nama pengguna', username, 'Huruf kecil dan angka tanpa spasi.'), orang.punyaSandi && lama.ruas('Sandi lama'), baru.ruas('Sandi baru', 'Minimal 6 karakter. Perangkat lain perlu masuk lagi.'), galat, h('div', null, tombol));
+    const d = S.dialog(orang.punyaSandi ? 'Ganti sandi' : 'Buat sandi', form);
+    S.kirimForm(form, tombol, galat, async () => {
+      const r = await S.api('gantiSandiSaya', { token: S.akun.token(), username: username.value, lama: lama.input.value, baru: baru.input.value });
+      S.akun.pasang(r);
+      d.close();
+      await buka();
+      S.kabar('Sandi disimpan.');
+    });
   }
 
   const riwayat = id => kiriman.filter(k => k.tagihan === id).sort((a, b) => b.versi - a.versi);
@@ -30,17 +50,16 @@
       h('div', { class: 'badan' },
         h('div', { class: 'identitas' },
           h('div', null, h('h1', null, orang.nama), h('p', { style: 'margin-top:8px' }, beres + ' dari ' + info.tagihan.length + ' tagihan sudah Anda kirim.')),
-          h('div', null, h('div', null, 'Kode peserta'), h('div', { class: 'kode' }, orang.kode),
-            h('button', { class: 'teks-tombol', style: 'color:inherit', type: 'button', onclick: () => S.salin(orang.kode, 'Kode disalin.') }, 'Salin'), ' ',
-            h('button', { class: 'teks-tombol', style: 'color:inherit;margin-left:10px', type: 'button', onclick: keluar }, 'Ganti peserta'))),
+          h('div', { class: 'akun-saya' }, orang.username ? h('div', null, 'Nama pengguna ', h('b', null, orang.username)) : h('div', null, 'Akun Google ', h('b', null, orang.email)),
+            h('div', { class: 'deret' }, h('button', { class: 'teks-tombol', type: 'button', onclick: gantiSandi }, orang.punyaSandi ? 'Ganti sandi' : 'Buat sandi'), h('button', { class: 'teks-tombol', type: 'button', onclick: keluar }, 'Keluar')))),
         h('div', { class: 'isi-map' }, info.tagihan.map(t => setoran(t, capBaru === t.id))))));
   }
 
-  function keluar() { S.simpan.buang('kode'); mintaKode(); }
+  function keluar() { S.akun.lepas(); mintaMasuk('Anda sudah keluar.'); }
 
   async function unduh(k, tombol) {
     tombol.disabled = true;
-    try { const b = S.jadikanBlob(await S.api('berkasSaya', { kode: orang.kode, id: k.id }, 120000)); S.unduh(k.berkas, b.url); } catch (x) { S.kabar(x.message); }
+    try { const b = S.jadikanBlob(await aksi('berkasSaya', { id: k.id }, 120000)); S.unduh(k.berkas, b.url); } catch (x) { S.kabar(x.message); }
     tombol.disabled = false;
   }
 
@@ -100,14 +119,14 @@
       pilihCara, ruasBerkas, ruasTautan,
       galat, h('div', { class: 'deret' }, tombol, k && h('button', { class: 'teks-tombol', type: 'button', onclick: () => { terbuka = ''; gambar(); } }, 'Batal')));
     S.kirimForm(form, tombol, galat, async () => {
-      const b = cara === 'berkas' && berkas.ambil(), isi = { kode: orang.kode, tagihan: t.id, judul: judul.value, mapel: mapel.value, kelas: kelas.value, idKlien: idKlien.v };
+      const b = cara === 'berkas' && berkas.ambil(), isi = { tagihan: t.id, judul: judul.value, mapel: mapel.value, kelas: kelas.value, idKlien: idKlien.v };
       if (cara === 'tautan') isi.tautan = tautan.value;
       if (b) isi.berkas = { nama: b.name, data: await S.bacaBase64(b) };
       if (cara === 'berkas' ? !b : !tautan.value.trim()) throw Object.assign(new Error(cara === 'berkas' ? 'Pilih berkas ' + t.nama + ' yang akan dikirim.' : 'Tempel tautan ' + t.nama + '.'), { galat: 'isian' });
       const cegah = e => { e.preventDefault(); };
       window.addEventListener('beforeunload', cegah);
       try {
-        const r = await S.api('kirim', isi, 240000);
+        const r = await aksi('kirim', isi, 240000);
         kiriman = kiriman.filter(x => x.id !== r.id).concat(r);
         terbuka = null;
         gambar(t.id);
@@ -119,11 +138,10 @@
   }
 
   async function mulai() {
-    const kode = S.simpan.ambil('kode');
-    if (!kode) return mintaKode();
+    if (!S.akun.token()) return mintaMasuk();
     S.ganti(main, S.memuat('Membuka map Anda…'));
-    try { await buka(kode); } catch (x) {
-      if (x.galat === 'kode') { S.simpan.buang('kode'); mintaKode(x.message); } else S.ganti(main, h('div', { class: 'halaman' }, S.pesanGalat(x, mulai)));
+    try { await buka(); } catch (x) {
+      if (x.galat === 'sesi') { S.akun.lepas(); mintaMasuk(x.message); } else S.ganti(main, h('div', { class: 'halaman' }, S.pesanGalat(x, mulai)));
     }
   }
   mulai();

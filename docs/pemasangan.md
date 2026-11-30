@@ -10,3 +10,16 @@ Dikerjakan sekali, sekitar 5 menit, dengan akun Google yang akan menyimpan data 
 6. Di folder proyek: `node alat/sambung.mjs URL`. Perintah ini memeriksa bahwa data tertutup tanpa login, menyimpan alamat, lalu menerbitkan.
 
 Setelah mengubah `Kode.gs`: **Terapkan > Kelola deployment > Edit > Versi baru**. Jangan membuat deployment baru, karena alamatnya berubah.
+
+## Mengganti sandi lewat Spreadsheet
+
+Ketik sandi baru di kolom **sandi_baru**, lalu tekan Enter. Sel langsung kosong lagi, tandanya sandi sudah diganti. Sandi tidak pernah tersimpan sebagai teks.
+
+- Tab **Admin**: panitia dan Kabid SD, minimal 8 karakter. Akun baru cukup ditulis di baris kosong (pengguna, nama, sandi_baru). Bawaannya hanya melihat. Isi kolom peran dengan `admin` untuk hak penuh.
+- Tab **Peserta**: minimal 6 karakter.
+
+## Masuk dengan Google (opsional)
+
+1. [Google Cloud Console](https://console.cloud.google.com/): buat proyek, isi layar persetujuan OAuth (External, lalu Publish), buat **OAuth client ID** jenis Web application dengan Authorized JavaScript origin `https://yukmain.id`.
+2. Di editor Apps Script tambahkan berkas **Google**, tempel isi `backend/Google.gs`, jalankan **izinkanGoogle** dan setujui izinnya.
+3. Terapkan versi baru, lalu isi Client ID di tab **Pengaturan**, baris `google_client_id`. Kosongkan untuk mematikan tombolnya.

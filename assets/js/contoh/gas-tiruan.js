@@ -65,6 +65,7 @@
     function bungkus(nama) {
       const d = s.lembar[nama];
       const l = {
+        getName: () => nama,
         getLastRow: () => { let n = d.isi.length; while (n && d.isi[n - 1].every(v => v === '')) n--; return n; },
         getLastColumn: () => Math.max(0, ...d.isi.map(b => b.length)),
         getMaxRows: () => d.maks,
@@ -75,6 +76,8 @@
           if (nb < 1 || nk < 1) throw new Error('The number of rows in the range must be at least 1.');
           if (b + nb - 1 > d.maks) throw new Error('Those rows are out of bounds.');
           const r = {
+            getSheet: () => l, getRow: () => b, getColumn: () => k, getLastRow: () => b + nb - 1, getLastColumn: () => k + nk - 1, setNote: () => r,
+            getDisplayValues: () => r.getValues().map(x => x.map(String)),
             getValues: () => Array.from({ length: nb }, (_, i) => Array.from({ length: nk }, (_, j) => { const v = (d.isi[b - 1 + i] || [])[k - 1 + j]; return v === undefined ? '' : v; })),
             setValues: v => {
               if (v.length !== nb || v.some(x => x.length !== nk)) throw new Error('The number of rows or columns does not match.');
@@ -94,7 +97,7 @@
       return l;
     }
     const buku = {
-      getId: () => 'buku-tiruan', setSpreadsheetTimeZone: () => {},
+      getId: () => 'buku-tiruan', toast: t => log.push('toast: ' + t), setSpreadsheetTimeZone: () => {},
       getSheetByName: n => s.lembar[n] ? bungkus(n) : null,
       insertSheet: n => { s.lembar[n] = { isi: [], maks: 1000 }; return bungkus(n); }
     };
@@ -121,6 +124,13 @@
       Utilities: {
         getUuid: uuid, base64Encode: kodeB64, base64Decode: bukaB64, newBlob: blob,
         DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 }, computeDigest: (a, t) => sha256(Array.from(new TextEncoder().encode(t))),
+        computeHmacSha256Signature: (isi, kunci) => {
+          const B = t => Array.from(new TextEncoder().encode(t)), p = a => a.map(x => x & 255);
+          let k = B(kunci);
+          if (k.length > 64) k = p(sha256(k));
+          while (k.length < 64) k.push(0);
+          return sha256(k.map(x => x ^ 0x5c).concat(p(sha256(k.map(x => x ^ 0x36).concat(B(isi))))));
+        },
         formatDate: (w, z, pola) => {
           const t = new Date(w.getTime() + 7 * 3600000).toISOString();
           return pola === 'yyyy-MM-dd' ? t.slice(0, 10) : t.slice(0, 10) + ' ' + t.slice(11, 19);
@@ -132,6 +142,8 @@
         getFileById: i => { if (!s.berkas[i]) throw new Error('Berkas hilang'); return berkas(i); }
       },
       ContentService: { MimeType: { JSON: 1 }, createTextOutput: t => ({ isi: t, setMimeType() { return this; } }) },
+      // Kredensial tiruan: teks JSON yang ditaruh di globalThis.KREDENSIAL_GOOGLE.
+      UrlFetchApp: { fetch: u => { const d = (global.KREDENSIAL_GOOGLE || {})[decodeURIComponent(u.split('id_token=')[1])]; return { getResponseCode: () => d ? 200 : 400, getContentText: () => JSON.stringify(d || { error: 'invalid_token' }) }; } },
       Logger: { log: t => log.push(String(t)) }
     };
     return { layanan, simpanan: s, log };
@@ -140,10 +152,16 @@
   /* Menjalankan Kode.gs di atas tiruan. */
   global.GasTiruan = function (kode, simpanan) {
     const g = buat(simpanan), nama = Object.keys(g.layanan);
-    const f = new Function(...nama, kode + '\n;return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, akunKabid: akunKabid };')(...nama.map(n => g.layanan[n]));
+    const f = new Function(...nama, kode + '\n;return { doPost: doPost, doGet: doGet, pasang: pasang, sandiBaru: sandiBaru, akunKabid: akunKabid, onEdit: onEdit };')(...nama.map(n => g.layanan[n]));
     return {
       pasang: f.pasang, sandiBaru: f.sandiBaru, akunKabid: f.akunKabid, simpanan: g.simpanan, log: g.log,
       buka: () => JSON.parse(f.doGet().isi),
+      // Meniru orang mengetik di sel, termasuk pemicu onEdit. tanpaPemicu untuk aplikasi yang tidak memicunya.
+      ketik: (tab, baris, kolom, nilai, tanpaPemicu) => {
+        const l = g.layanan.SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tab), r = l.getRange(baris, kolom, 1, 1);
+        r.setValues([[nilai]]);
+        if (!tanpaPemicu) f.onEdit({ range: r, source: g.layanan.SpreadsheetApp.getActiveSpreadsheet() });
+      },
       kirim: o => JSON.parse(f.doPost({ postData: { contents: typeof o === 'string' ? o : JSON.stringify(o) } }).isi)
     };
   };

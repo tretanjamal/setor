@@ -39,7 +39,10 @@ window.DataContoh = function (m) {
       });
     }
   });
-  return { sandi, sandiKabid, kodePeserta, kodeKegiatan };
+  // Satu peserta rekaan diberi akun supaya mode contoh bisa dicoba dari sisi peserta.
+  const p = L.Peserta.isi.find(b => b[0] === kodePeserta), token = m.kirim({ aksi: 'login', pengguna: 'panitia', sandi }).data.token;
+  m.kirim({ aksi: 'simpanPeserta', token, kode: kodePeserta, nama: p[1], sekolah: p[2], kecamatan: p[3], peran: p[4], wa: p[5], username: 'gurucontoh', sandiBaru: 'contoh123' });
+  return { sandi, sandiKabid, kodeKegiatan };
 };
 /* Satu PDF kecil yang dipakai semua kiriman rekaan. */
 window.BerkasContoh = function () {

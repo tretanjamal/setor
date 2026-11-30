@@ -50,7 +50,7 @@
   }
 
   function sandi() {
-    const lama = h('input', { type: 'password', required: true, autocomplete: 'current-password' }), baru = h('input', { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
+    const lama = h('input', { type: 'password', required: true, autocomplete: 'current-password' }), baru = h('input', { type: 'password', required: true, minlength: 8, maxlength: 100, autocomplete: 'new-password' });
     const galat = h('p', { class: 'galat', role: 'alert' }), tombol = h('button', { class: 'tombol garis', 'data-proses': 'Mengganti…' }, 'Ganti sandi');
     const form = h('form', { class: 'isian' }, h('input', { type: 'text', autocomplete: 'username', value: D.data.pengguna, hidden: true }), S.ruas('Sandi lama', lama), S.ruas('Sandi baru', baru, 'Minimal 8 karakter. Setelah diganti, semua perangkat perlu masuk lagi.'), galat, h('div', null, tombol));
     S.kirimForm(form, tombol, galat, async () => { await D.api('gantiSandi', { lama: lama.value, baru: baru.value }); await D.keluar(); S.kabar('Sandi diganti. Masuk lagi dengan sandi baru.'); });

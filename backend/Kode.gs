@@ -9,14 +9,16 @@
 
 var ZONA = 'Asia/Jakarta';
 var LAMA_SESI = 21600; // 6 jam, batas CacheService
+var LAMA_SESI_PESERTA = 30 * 86400000; // 30 hari
 var PUTARAN_SANDI = 400;
+var SANDI_MIN_PESERTA = 6, SANDI_MIN_ADMIN = 8;
 
 var TAB = {
   Pengaturan: ['kunci', 'nilai', 'keterangan'],
   Tagihan: ['id', 'nama', 'kepanjangan', 'petunjuk', 'cara', 'format', 'maks_mb', 'tenggat', 'urutan', 'aktif'],
-  Peserta: ['kode', 'nama', 'sekolah', 'kecamatan', 'peran', 'wa', 'terdaftar', 'aktif'],
+  Peserta: ['kode', 'nama', 'sekolah', 'kecamatan', 'peran', 'wa', 'terdaftar', 'aktif', 'username', 'sandi_baru', 'email', 'garam', 'sandi'],
   Kiriman: ['id', 'waktu', 'kode', 'tagihan', 'versi', 'judul', 'mapel', 'kelas', 'tautan', 'berkas_id', 'berkas_nama', 'berkas_ukuran', 'terlambat', 'status', 'catatan', 'peninjau', 'waktu_tinjau', 'id_klien'],
-  Admin: ['pengguna', 'garam', 'sandi', 'aktif', 'peran', 'nama'],
+  Admin: ['pengguna', 'garam', 'sandi', 'aktif', 'peran', 'nama', 'sandi_baru'],
   Log: ['waktu', 'pelaku', 'aksi', 'rincian']
 };
 
@@ -32,7 +34,8 @@ var PENGATURAN_AWAL = [
   ['target_peserta', '', 'Jumlah peserta undangan. Boleh kosong'],
   ['narahubung_nama', '', 'Nama narahubung. Boleh kosong'],
   ['narahubung_wa', '', 'Nomor WhatsApp narahubung. Boleh kosong'],
-  ['pengumuman', '', 'Pengumuman singkat di beranda. Boleh kosong']
+  ['pengumuman', '', 'Pengumuman singkat di beranda. Boleh kosong'],
+  ['google_client_id', '', 'Client ID untuk tombol Masuk dengan Google. Kosongkan bila tidak dipakai']
 ];
 
 var TAGIHAN_AWAL = [
@@ -71,7 +74,7 @@ function jawab_(isi) {
 }
 
 /* Daftar aksi. Aksi di ADMIN_ selalu diperiksa sesinya sebelum dijalankan. */
-var PUBLIK_ = { info: info_, daftar: daftar_, masuk: masuk_, kirim: kirim_, berkasSaya: berkasSaya_, login: login_ };
+var PUBLIK_ = { info: info_, daftar: daftar_, masuk: masuk_, masukGoogle: masukGoogle_, saya: saya_, gantiSandiSaya: gantiSandiSaya_, kirim: kirim_, berkasSaya: berkasSaya_, login: login_ };
 var ADMIN_ = {
   keluar: keluar_, data: data_, tinjau: tinjau_, berkas: berkas_, simpanPeserta: simpanPeserta_,
   imporPeserta: imporPeserta_, simpanPengaturan: simpanPengaturan_, simpanTagihan: simpanTagihan_, gantiSandi: gantiSandi_
@@ -190,6 +193,8 @@ function wajib_(v, maks, label) {
   return t;
 }
 
+function teks_(v) { return v === undefined || v === null ? '' : String(v).trim(); }
+
 function ya_(v) { return /^(ya|true|1|buka|aktif)$/i.test(String(v).trim()); }
 
 function sama_(t) { return String(t).toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -280,18 +285,132 @@ function peserta_() {
   return baca_('Peserta').map(function (b) {
     return {
       _baris: b._baris, kode: String(b.kode).trim().toUpperCase(), nama: String(b.nama), sekolah: String(b.sekolah), kecamatan: String(b.kecamatan),
-      peran: String(b.peran), wa: String(b.wa), terdaftar: milidetik_(b.terdaftar), aktif: String(b.aktif).trim() === '' || ya_(b.aktif)
+      peran: String(b.peran), wa: String(b.wa), terdaftar: milidetik_(b.terdaftar), aktif: String(b.aktif).trim() === '' || ya_(b.aktif),
+      username: teks_(b.username).toLowerCase(), email: teks_(b.email).toLowerCase(), punyaAkun: !!teks_(b.sandi) || !!teks_(b.email), _garam: teks_(b.garam), _sandi: teks_(b.sandi), _sandiBaru: teks_(b.sandi_baru)
     };
   }).filter(function (p) { return p.kode; });
 }
 
-function cariPeserta_(kode) {
-  var k = String(kode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (k.length === 6) {
-    var p = peserta_().filter(function (x) { return x.kode === k && x.aktif; })[0];
-    if (p) return p;
+/* ---------- Akun dan sesi peserta ---------- */
+
+/* Kunci tanda tangan sesi. Dibuat sekali dan hanya ada di properti skrip. */
+function rahasia_() {
+  var prop = PropertiesService.getScriptProperties(), r = prop.getProperty('RAHASIA');
+  if (!r) { r = sidik_(Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()); prop.setProperty('RAHASIA', r); }
+  return r;
+}
+
+function ttd_(isi) {
+  return Utilities.computeHmacSha256Signature(isi, rahasia_(), Utilities.Charset.UTF_8).map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+/* Berubah saat sandi atau email diganti, sehingga sesi lama otomatis gugur. */
+function cap_(p) { return sidik_('cap:' + p._garam + ':' + p._sandi + ':' + p.email).slice(0, 16); }
+
+function tokenPeserta_(p) {
+  var isi = p.kode + '.' + (Date.now() + LAMA_SESI_PESERTA) + '.' + cap_(p);
+  return isi + '.' + ttd_(isi);
+}
+
+function sesiPeserta_(token) {
+  var b = String(token || '').split('.');
+  if (b.length === 4 && /^[0-9a-f]{64}$/.test(b[3]) && ttd_(b.slice(0, 3).join('.')) === b[3] && Number(b[1]) > Date.now()) {
+    var p = peserta_().filter(function (x) { return x.kode === b[0] && x.aktif && x.punyaAkun; })[0];
+    if (p && cap_(p) === b[2]) return p;
   }
-  tolak_('kode', 'Kode peserta tidak ditemukan. Periksa lagi 6 hurufnya, atau tanyakan ke panitia.');
+  tolak_('sesi', 'Silakan masuk lagi.');
+}
+
+function rapiUsername_(v, semua, kecuali) {
+  var u = teks_(v).toLowerCase();
+  if (!/^(?=.*[a-z])[a-z0-9._]{4,30}$/.test(u)) tolak_('isian', 'Nama pengguna 4 sampai 30 huruf kecil atau angka, tanpa spasi. Contoh: sitiaminah.');
+  if (semua.some(function (p) { return p.kode !== kecuali && p.username === u; })) tolak_('username', 'Nama pengguna ini sudah dipakai. Coba tambahkan angka.');
+  return u;
+}
+
+function rapiSandi_(v, min) {
+  var s = String(v === undefined || v === null ? '' : v);
+  if (s.length < min || s.length > 100) tolak_('isian', 'Sandi minimal ' + min + ' karakter.');
+  if (s !== s.trim()) tolak_('isian', 'Sandi tidak boleh diawali atau diakhiri spasi.');
+  return s;
+}
+
+function sandiAcak_(sandi) {
+  var garam = sidik_(Utilities.getUuid()).slice(0, 32);
+  return { garam: garam, sandi: sidikSandi_(sandi, garam), sandi_baru: '' };
+}
+
+/* Batas 8 kali salah per nama dalam 10 menit. */
+function jagaCoba_(kunci, cek, pesan) {
+  var simpan = CacheService.getScriptCache(), k = 'gagal_' + kunci, n = Number(simpan.get(k) || 0);
+  if (n >= 8) tolak_('terkunci', 'Terlalu banyak percobaan. Coba lagi 10 menit lagi.');
+  var hasil = cek();
+  if (!hasil) { simpan.put(k, String(n + 1), 600); tolak_('login', pesan); }
+  simpan.remove(k);
+  return hasil;
+}
+
+/* Satu bentuk baku untuk satu akun, supaya menulis nomor dengan gaya lain tidak menambah jatah percobaan. */
+function rapiMasuk_(v) {
+  var t = teks_(v).toLowerCase();
+  return /^[0-9+ .()\-]+$/.test(t) ? t.replace(/\D/g, '').replace(/^0/, '62').replace(/^8/, '628') : t;
+}
+
+/* Nama pengguna, atau nomor WhatsApp bila hanya dipakai satu peserta. */
+function cariAkun_(teks) {
+  var t = rapiMasuk_(teks), semua = peserta_().filter(function (p) { return p.aktif; });
+  if (/^\d+$/.test(t)) {
+    var cocok = semua.filter(function (p) { return p.wa === t && p.punyaAkun; });
+    return cocok.length === 1 ? cocok[0] : null;
+  }
+  return t ? semua.filter(function (p) { return p.username === t; })[0] || null : null;
+}
+
+function masuk_(m) {
+  var p = jagaCoba_('p_' + sidik_(rapiMasuk_(m.username)).slice(0, 24), function () {
+    var a = cariAkun_(m.username);
+    if (a && a._sandiBaru) a = terapkanSandiSel_('Peserta', a._baris) ? cariAkun_(m.username) : a;
+    var h = sidikSandi_(String(m.sandi || '').slice(0, 100), a && a._garam ? a._garam : 'kosong');
+    return a && a._sandi && h === a._sandi ? a : null;
+  }, 'Nama pengguna atau sandi salah.');
+  return isiMap_(p, true);
+}
+
+function saya_(m) { return isiMap_(sesiPeserta_(m.token)); }
+
+function isiMap_(p, denganToken) {
+  var h = {
+    peserta: { nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, peran: p.peran, username: p.username, email: p.email, punyaSandi: !!p._sandi },
+    kiriman: kiriman_().filter(function (k) { return k.kode === p.kode; }).map(kirimanPublik_)
+  };
+  if (denganToken) h.token = tokenPeserta_(p);
+  return h;
+}
+
+function gantiSandiSaya_(m) {
+  var p = sesiPeserta_(m.token);
+  if (p._sandi) jagaCoba_('g_' + p.kode, function () { return sidikSandi_(String(m.lama || '').slice(0, 100), p._garam) === p._sandi; }, 'Sandi lama salah.');
+  var isi = sandiAcak_(rapiSandi_(m.baru, SANDI_MIN_PESERTA));
+  return kunci_(function () {
+    var kini = peserta_().filter(function (x) { return x.kode === p.kode; })[0];
+    if (!kini.username) isi.username = rapiUsername_(m.username, peserta_(), p.kode);
+    ubah_('Peserta', kini._baris, isi);
+    return { token: tokenPeserta_(peserta_().filter(function (x) { return x.kode === p.kode; })[0]) };
+  });
+}
+
+/* Masuk dengan Google. Aktif bila Google.gs terpasang dan google_client_id diisi. */
+function googleAktif_(p) { return typeof periksaGoogle_ === 'function' && !!p.google_client_id; }
+
+function akunGoogle_(kredensial) {
+  var p = pengaturan_();
+  if (!googleAktif_(p)) tolak_('tutup', 'Masuk dengan Google belum diaktifkan panitia.');
+  return periksaGoogle_(kredensial, p.google_client_id);
+}
+
+function masukGoogle_(m) {
+  var a = akunGoogle_(m.kredensial), p = peserta_().filter(function (x) { return x.aktif && x.email === a.email; })[0];
+  return p ? isiMap_(p, true) : { baru: true, nama: a.nama, email: a.email };
 }
 
 /* Versi dihitung dari urutan baris, dan kiriman dengan id_klien yang sama hanya dihitung sekali.
@@ -344,7 +463,7 @@ function info_() {
     kegiatan: p.nama_kegiatan, penyelenggara: p.penyelenggara, mulai: p.tanggal_mulai, selesai: p.tanggal_selesai,
     pendaftaran: ya_(p.pendaftaran), pengumpulan: ya_(p.pengumpulan), terimaTerlambat: ya_(p.terima_terlambat),
     target: Number(p.target_peserta) || 0, narahubung: { nama: p.narahubung_nama || '', wa: p.narahubung_wa || '' }, pengumuman: p.pengumuman || '',
-    tagihan: t.map(tanpaBaris_), kecamatan: KECAMATAN, peran: PERAN, peserta: orang.length, lengkap: lengkap, ringkas: ringkas
+    tagihan: t.map(tanpaBaris_), kecamatan: KECAMATAN, peran: PERAN, googleClientId: googleAktif_(p) ? p.google_client_id : '', peserta: orang.length, lengkap: lengkap, ringkas: ringkas
   };
   simpan.put('info', JSON.stringify(hasil), 30);
   return hasil;
@@ -381,28 +500,29 @@ function daftar_(m) {
   if (p.kode_kegiatan && sama_(m.kodeKegiatan) !== sama_(p.kode_kegiatan)) tolak_('kode_kegiatan', 'Kode kegiatan tidak sesuai. Lihat kode di layar ruang Bimtek.');
   var d = isianPeserta_(m);
   if (!d.wa) tolak_('isian', 'Nomor WhatsApp belum diisi.');
+  var google = m.kredensial ? akunGoogle_(m.kredensial) : null, akun = google ? null : sandiAcak_(rapiSandi_(m.sandi, SANDI_MIN_PESERTA));
   return kunci_(function () {
-    var semua = peserta_();
-    if (semua.length >= 2000) tolak_('penuh', 'Kuota pendaftaran penuh. Hubungi panitia.');
-    if (kembar_(semua, d)) tolak_('kembar', 'Nama ini sudah terdaftar dari sekolah yang sama. Masuk dengan kode peserta Anda, atau tanyakan kodenya ke panitia.');
-    d.kode = kodeBaru_(semua);
-    d.terdaftar = teksWaktu_();
-    d.aktif = 'ya';
-    tambah_('Peserta', [d]);
+    var semua = peserta_(), lama = kembar_(semua, d);
+    // Peserta yang dimasukkan panitia dan belum punya akun boleh dilengkapi oleh pemiliknya.
+    if (lama && (lama.punyaAkun || lama._sandiBaru || !lama.aktif || (lama.wa && lama.wa !== d.wa))) tolak_('kembar', 'Nama ini sudah terdaftar dari sekolah yang sama. Silakan masuk, atau tanyakan ke panitia bila lupa sandi.');
+    if (!lama && semua.length >= 2000) tolak_('penuh', 'Kuota pendaftaran penuh. Hubungi panitia.');
+    if (google) {
+      if (semua.some(function (p) { return p.email === google.email; })) tolak_('kembar', 'Akun Google ini sudah terdaftar. Silakan masuk dengan Google.');
+      d.email = google.email;
+    } else {
+      d.username = rapiUsername_(m.username, semua, lama && lama.kode);
+      d.garam = akun.garam;
+      d.sandi = akun.sandi;
+    }
+    d.kode = lama ? lama.kode : kodeBaru_(semua);
+    if (lama) ubah_('Peserta', lama._baris, d);
+    else { d.terdaftar = teksWaktu_(); d.aktif = 'ya'; tambah_('Peserta', [d]); }
     segarkan_();
-    return { kode: d.kode, nama: d.nama };
+    return isiMap_(peserta_().filter(function (p) { return p.kode === d.kode; })[0], true);
   });
 }
 
 function kirimanPublik_(k) { var h = tanpaBaris_(k); delete h.kode; delete h.peninjau; return h; }
-
-function masuk_(m) {
-  var p = cariPeserta_(m.kode);
-  return {
-    peserta: { kode: p.kode, nama: p.nama, sekolah: p.sekolah, kecamatan: p.kecamatan, peran: p.peran },
-    kiriman: kiriman_().filter(function (k) { return k.kode === p.kode; }).map(kirimanPublik_)
-  };
-}
 
 function tautanAman_(v) {
   var t = String(v || '').trim();
@@ -415,7 +535,7 @@ function tautanAman_(v) {
 }
 
 function kirim_(m) {
-  var p = cariPeserta_(m.kode), t = tagihan_().filter(function (x) { return x.id === m.tagihan; })[0];
+  var p = sesiPeserta_(m.token), t = tagihan_().filter(function (x) { return x.id === m.tagihan; })[0];
   if (!t) tolak_('isian', 'Tagihan ini tidak tersedia.');
   var klien = String(m.idKlien || '');
   if (!/^[A-Za-z0-9-]{16,64}$/.test(klien)) tolak_('permintaan', 'Permintaan tidak lengkap. Muat ulang halaman.');
@@ -511,23 +631,22 @@ function isiBerkas_(k) {
 }
 
 function berkasSaya_(m) {
-  var p = cariPeserta_(m.kode);
+  var p = sesiPeserta_(m.token);
   return isiBerkas_(kiriman_().filter(function (k) { return k.id === m.id && k.kode === p.kode; })[0]);
 }
 
 /* ---------- Masuk dashboard ---------- */
 
 function login_(m) {
-  var nama = sama_(m.pengguna).slice(0, 40), simpan = CacheService.getScriptCache(), kGagal = 'gagal_' + nama;
-  var gagal = Number(simpan.get(kGagal) || 0);
-  if (gagal >= 8) tolak_('terkunci', 'Terlalu banyak percobaan. Coba lagi 10 menit lagi.');
-  var a = baca_('Admin').filter(function (x) { return sama_(x.pengguna) === nama && ya_(x.aktif); })[0];
-  var hasil = sidikSandi_(String(m.sandi || '').slice(0, 200), a ? String(a.garam) : 'kosong');
-  if (!a || hasil !== String(a.sandi)) {
-    simpan.put(kGagal, String(gagal + 1), 600);
-    tolak_('login', 'Nama pengguna atau sandi salah.');
-  }
-  simpan.remove(kGagal);
+  var nama = sama_(m.pengguna).slice(0, 40), simpan = CacheService.getScriptCache();
+  var cari = function () { return baca_('Admin').filter(function (x) { return nama && sama_(x.pengguna) === nama && ya_(x.aktif); })[0]; };
+  var a = jagaCoba_(nama, function () {
+    var x = cari();
+    // Cadangan bila sandi_baru diisi dari perangkat yang tidak memicu onEdit.
+    if (x && teks_(x.sandi_baru) && terapkanSandiSel_('Admin', x._baris)) x = cari();
+    var h = sidikSandi_(String(m.sandi || '').slice(0, 200), x && teks_(x.garam) ? String(x.garam) : 'kosong');
+    return x && teks_(x.sandi) && h === String(x.sandi) ? x : null;
+  }, 'Nama pengguna atau sandi salah.');
   var token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   simpan.put('sesi_' + sidik_(token), JSON.stringify({ pengguna: String(a.pengguna), cap: String(a.sandi).slice(0, 12) }), LAMA_SESI);
   catat_(a.pengguna, 'masuk', '');
@@ -558,11 +677,9 @@ function keluar_(m) {
 
 function gantiSandi_(m, siapa) {
   if (sidikSandi_(String(m.lama || ''), siapa.garam) !== siapa.sandi) tolak_('login', 'Sandi lama salah.');
-  var baru = String(m.baru || '');
-  if (baru.length < 8 || baru.length > 200) tolak_('isian', 'Sandi baru minimal 8 karakter.');
-  var garam = sidik_(Utilities.getUuid()).slice(0, 32);
+  var isi = sandiAcak_(rapiSandi_(m.baru, SANDI_MIN_ADMIN));
   kunci_(function () {
-    ubah_('Admin', siapa.baris, { garam: garam, sandi: sidikSandi_(baru, garam) });
+    ubah_('Admin', siapa.baris, isi);
     barisLog_(siapa.pengguna, 'ganti sandi', '');
   });
   return true;
@@ -575,10 +692,11 @@ function data_(m, siapa) {
   // Kode peserta berfungsi sebagai kunci map. Pimpinan menerima nomor urut sebagai gantinya.
   if (siapa.peran !== 'admin') {
     var samar = {};
-    orang.forEach(function (p) { samar[p.kode] = 'P' + p._baris; p.kode = samar[p.kode]; p.wa = ''; });
+    orang.forEach(function (p) { samar[p.kode] = 'P' + p._baris; p.kode = samar[p.kode]; p.wa = ''; p.username = ''; p.email = ''; });
     kirim = kirim.filter(function (k) { return samar.hasOwnProperty(k.kode); });
     kirim.forEach(function (k) { k.kode = samar[k.kode]; });
     delete atur.kode_kegiatan;
+    delete atur.google_client_id;
   }
   return {
     pengguna: siapa.pengguna, nama: siapa.nama, hak: siapa.peran, waktu: Date.now(), pengaturan: atur, tagihan: tagihan_(true).map(tanpaBaris_),
@@ -606,7 +724,7 @@ function berkas_(m) {
 }
 
 function simpanPeserta_(m, siapa) {
-  var d = isianPeserta_(m);
+  var d = isianPeserta_(m), akun = teks_(m.sandiBaru) ? sandiAcak_(rapiSandi_(m.sandiBaru, SANDI_MIN_PESERTA)) : null;
   return kunci_(function () {
     var semua = peserta_(), lama = null;
     if (m.kode) {
@@ -614,6 +732,13 @@ function simpanPeserta_(m, siapa) {
       if (!lama) tolak_('isian', 'Peserta tidak ditemukan.');
     }
     if (kembar_(semua, d, lama && lama.kode)) tolak_('kembar', 'Peserta dengan nama dan sekolah ini sudah ada.');
+    if (teks_(m.username)) d.username = rapiUsername_(m.username, semua, lama && lama.kode);
+    if (akun) {
+      if (!d.username && !(lama && lama.username) && !d.wa) tolak_('isian', 'Isi nama pengguna atau nomor WhatsApp supaya sandinya bisa dipakai.');
+      d.garam = akun.garam;
+      d.sandi = akun.sandi;
+      d.sandi_baru = '';
+    }
     if (lama) {
       d.aktif = m.aktif === false ? 'tidak' : 'ya';
       ubah_('Peserta', lama._baris, d);
@@ -624,10 +749,16 @@ function simpanPeserta_(m, siapa) {
       d.aktif = 'ya';
       tambah_('Peserta', [d]);
     }
-    barisLog_(siapa.pengguna, lama ? 'ubah peserta' : 'tambah peserta', d.kode);
+    if (akun && lama) lepasKunci_(lama, d);
+    barisLog_(siapa.pengguna, (lama ? 'ubah peserta' : 'tambah peserta') + (akun ? ' dan sandi' : ''), d.kode);
     segarkan_();
     return tanpaBaris_(peserta_().filter(function (p) { return p.kode === d.kode; })[0]);
   });
+}
+
+/* Setelah sandi diganti panitia, hitungan salah peserta itu dihapus supaya langsung bisa masuk. */
+function lepasKunci_(p, d) {
+  [p.username, d && d.username, p.wa, d && d.wa].forEach(function (u) { if (u) CacheService.getScriptCache().remove('gagal_p_' + sidik_(u).slice(0, 24)); });
 }
 
 /* Baris: [nama, sekolah, kecamatan, wa]. Baris bermasalah dilaporkan, yang lain tetap masuk. */
@@ -712,6 +843,49 @@ function simpanTagihan_(m, siapa) {
   });
 }
 
+/* ---------- Ganti sandi langsung di Spreadsheet ---------- */
+
+/* Dipanggil Google saat panitia mengetik di Spreadsheet. Kolom sandi_baru langsung diacak lalu dikosongkan. */
+function onEdit(e) {
+  if (!e || !e.range) return;
+  var l = e.range.getSheet(), nama = l.getName();
+  if (nama !== 'Admin' && nama !== 'Peserta') return;
+  var kepala = kepala_(l), k = kepala.indexOf('sandi_baru') + 1;
+  if (!k || e.range.getColumn() > k || e.range.getLastColumn() < k) return;
+  var pesan = [];
+  for (var b = Math.max(2, e.range.getRow()); b <= e.range.getLastRow(); b++) {
+    try {
+      var siapa = sandiDariSel_(l, nama, b);
+      if (siapa) pesan.push('Sandi ' + siapa + ' diganti.');
+    } catch (x) { pesan.push('Baris ' + b + ': ' + x.message); }
+  }
+  if (pesan.length) e.source.toast(pesan.slice(0, 4).join('\n') + (pesan.length > 4 ? '\ndan ' + (pesan.length - 4) + ' lainnya' : ''), 'Rak Karya', 8);
+}
+
+/* Mengembalikan nama akun bila sandinya diganti. Sel selalu dikosongkan, juga bila isinya ditolak. */
+function sandiDariSel_(l, nama, baris) {
+  var kepala = kepala_(l), r = l.getRange(baris, 1, 1, kepala.length), lihat = r.getDisplayValues()[0], o = {};
+  kepala.forEach(function (k, j) { o[k] = teks_(lihat[j]); });
+  if (!o.sandi_baru) return '';
+  var tulis = function (d) { Object.keys(d).forEach(function (k) { var j = kepala.indexOf(k); if (j >= 0) l.getRange(baris, j + 1, 1, 1).setNumberFormat('@').setValues([[d[k]]]); }); };
+  var d, akun = nama === 'Admin' ? o.pengguna : o.username || o.wa;
+  tulis({ sandi_baru: '' });
+  if (!akun) tolak_('isian', nama === 'Admin' ? 'Isi kolom pengguna dulu.' : 'Isi kolom username dulu.');
+  d = sandiAcak_(rapiSandi_(o.sandi_baru, nama === 'Admin' ? SANDI_MIN_ADMIN : SANDI_MIN_PESERTA));
+  if (nama === 'Admin') {
+    if (!o.aktif) d.aktif = 'ya';
+    if (!o.peran) d.peran = o.pengguna === 'panitia' ? 'admin' : 'pimpinan';
+    if (!o.nama) d.nama = o.pengguna;
+    CacheService.getScriptCache().remove('gagal_' + sama_(o.pengguna).slice(0, 40));
+  } else lepasKunci_({ username: o.username.toLowerCase(), wa: o.wa });
+  tulis(d);
+  return akun;
+}
+
+function terapkanSandiSel_(nama, baris) {
+  try { return !!kunci_(function () { var h = sandiDariSel_(lembar_(nama), nama, baris); SpreadsheetApp.flush(); return h; }); } catch (x) { if (x.tolak) return false; throw x; }
+}
+
 /* ---------- Pemasangan, dijalankan dari editor atau menu Spreadsheet ---------- */
 
 function onOpen() {
@@ -754,9 +928,14 @@ function rapikanTab_() {
     if (l.getLastRow() === 0) l.getRange(1, 1, 1, TAB[nama].length).setValues([TAB[nama]]).setFontWeight('bold').setBackground('#FFD23F');
     else {
       var ada = kepala_(l), kurang = TAB[nama].filter(function (k) { return ada.indexOf(k) < 0; });
-      if (kurang.length) l.getRange(1, ada.length + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold').setBackground('#FFD23F');
+      if (kurang.length) {
+        l.getRange(1, ada.length + 1, l.getMaxRows(), kurang.length).setNumberFormat('@');
+        l.getRange(1, ada.length + 1, 1, kurang.length).setValues([kurang]).setFontWeight('bold').setBackground('#FFD23F');
+      }
     }
     l.setFrozenRows(1);
+    var ks = TAB[nama].indexOf('sandi_baru') < 0 ? -1 : kepala_(l).indexOf('sandi_baru');
+    if (ks >= 0) l.getRange(1, ks + 1, 1, 1).setNote('Ketik sandi baru di baris akunnya, lalu tekan Enter. Minimal ' + (nama === 'Admin' ? SANDI_MIN_ADMIN : SANDI_MIN_PESERTA) + ' karakter. Sel akan kosong sendiri, tandanya sandi sudah diganti.');
   });
   SpreadsheetApp.flush();
 }
@@ -764,8 +943,11 @@ function rapikanTab_() {
 /* Sandi hanya tampil sekali dan tidak tersimpan sebagai teks. */
 function buatSandi_(pengguna, nama, peran) {
   rapikanTab_();
-  var sandi = acak_(10), garam = sidik_(Utilities.getUuid()).slice(0, 32);
-  var isi = { pengguna: pengguna, garam: garam, sandi: sidikSandi_(sandi, garam), aktif: 'ya', peran: peran, nama: nama };
+  var sandi = acak_(10), isi = sandiAcak_(sandi);
+  isi.pengguna = pengguna;
+  isi.aktif = 'ya';
+  isi.peran = peran;
+  isi.nama = nama;
   var ada = baca_('Admin').filter(function (a) { return String(a.pengguna) === pengguna; })[0];
   if (ada) ubah_('Admin', ada._baris, isi); else tambah_('Admin', [isi]);
   return sandi;

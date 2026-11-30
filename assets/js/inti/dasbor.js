@@ -70,7 +70,7 @@
     const belum = D.tagihan.filter(t => D.status(p, t) === 'belum').map(t => t.nama), revisi = D.tagihan.filter(t => D.status(p, t) === 'revisi').map(t => t.nama);
     const isi = [belum.length && 'belum mengirim ' + belum.join(' dan '), revisi.length && 'perlu memperbaiki ' + revisi.join(' dan ')].filter(Boolean).join(', dan ');
     const t = D.kurang(p).map(x => x.tenggat).filter(Boolean).sort((a, b) => a - b)[0];
-    return 'https://wa.me/' + p.wa + '?text=' + encodeURIComponent('Assalamualaikum Bapak/Ibu ' + p.nama + '. Menurut catatan panitia Bimtek PID, Bapak/Ibu ' + isi + '.' + (t ? ' Tenggatnya ' + S.tenggat(t) + '.' : '') + ' Silakan kirim lewat ' + S.SITUS + ' dengan kode peserta Bapak/Ibu. Terima kasih.');
+    return 'https://wa.me/' + p.wa + '?text=' + encodeURIComponent('Assalamualaikum Bapak/Ibu ' + p.nama + '. Menurut catatan panitia Bimtek PID, Bapak/Ibu ' + isi + '.' + (t ? ' Tenggatnya ' + S.tenggat(t) + '.' : '') + ' Silakan kirim lewat ' + S.SITUS + '. Terima kasih.');
   };
 
   D.unduhCsv = function (nama, baris) {
@@ -89,9 +89,9 @@
       return h('div', { class: 'kartu-tagihan' }, h('div', null, h('b', null, t.nama), k && h('div', { class: 'kecil' }, k.judul), k && h('div', { class: 'redup kecil' }, S.waktu(k.waktu) + (k.terlambat ? ', terlambat' : ''))),
         h('div', { class: 'deret' }, S.lencana(k ? k.status : 'belum'), k && h('a', { class: 'tombol garis kecil', href: S.akar('dasbor/tinjau/') + '#' + k.id }, k.status === 'menunggu' && D.admin() ? 'Tinjau' : 'Lihat')));
     });
-    S.dialog(p.nama, h('dl', { class: 'rincian' }, h('dt', null, 'Sekolah'), h('dd', null, p.sekolah), h('dt', null, 'Kecamatan'), h('dd', null, p.kecamatan), h('dt', null, 'Tugas'), h('dd', null, p.peran), D.admin() && [h('dt', null, 'Kode peserta'), h('dd', null, h('b', { style: 'letter-spacing:.08em' }, p.kode))]),
+    S.dialog(p.nama, h('dl', { class: 'rincian' }, h('dt', null, 'Sekolah'), h('dd', null, p.sekolah), h('dt', null, 'Kecamatan'), h('dd', null, p.kecamatan), h('dt', null, 'Tugas'), h('dd', null, p.peran), D.admin() && [h('dt', null, 'Akun'), h('dd', null, p.username ? h('b', null, p.username) : p.email || 'Belum dibuat')]),
       h('div', null, kirim),
-      D.admin() && h('div', { class: 'deret' }, h('button', { class: 'tombol garis kecil', type: 'button', onclick: () => S.salin(p.kode, 'Kode disalin.') }, 'Salin kode'), p.wa && D.kurang(p).length > 0 && h('a', { class: 'tombol kecil', href: D.pesanWa(p), target: '_blank', rel: 'noopener' }, 'Ingatkan lewat WhatsApp')));
+      D.admin() && h('div', { class: 'deret' }, p.wa && D.kurang(p).length > 0 && h('a', { class: 'tombol kecil', href: D.pesanWa(p), target: '_blank', rel: 'noopener' }, 'Ingatkan lewat WhatsApp')));
   };
 
   /* Keterangan melayang untuk grafik, muncul saat disorot, difokus, atau disentuh. */
