@@ -25,7 +25,7 @@
       sekolah: h('input', { name: 'sekolah', required: true, maxlength: 100, autocomplete: 'organization', placeholder: 'SDN Gunung Sekar 1' }),
       kecamatan: S.pilihan(info.kecamatan, '', 'Pilih kecamatan', { required: true, name: 'kecamatan' }),
       peran: S.pilihan(info.peran, info.peran[0], null, { name: 'peran' }),
-      wa: h('input', { name: 'wa', type: 'tel', inputmode: 'tel', maxlength: 20, autocomplete: 'tel', placeholder: '081234567890' }),
+      wa: h('input', { name: 'wa', type: 'tel', inputmode: 'tel', required: true, minlength: 9, pattern: '[0-9+ \\-]+', maxlength: 20, autocomplete: 'tel', placeholder: '081234567890' }),
       kodeKegiatan: h('input', { name: 'kodeKegiatan', required: true, maxlength: 30, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' })
     };
     if (S.contoh) i.kodeKegiatan.value = sessionStorage.getItem('setor.contoh.kodeKegiatan') || '';
@@ -35,7 +35,7 @@
       S.ruas('Nama lengkap', i.nama, 'Tulis seperti di surat tugas, boleh dengan gelar.'),
       S.ruas('Nama sekolah', i.sekolah),
       h('div', { class: 'dua' }, S.ruas('Kecamatan', i.kecamatan), S.ruas('Tugas di sekolah', i.peran)),
-      S.ruas('Nomor WhatsApp (boleh kosong)', i.wa, 'Hanya dilihat panitia, untuk mengingatkan tagihan.'),
+      S.ruas('Nomor WhatsApp', i.wa, 'Wajib diisi dan aktif. Hanya dilihat panitia, untuk mengingatkan tagihan.'),
       galat, tombol);
     S.kirimForm(form, tombol, galat, async () => {
       const isi = {};

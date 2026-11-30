@@ -52,8 +52,14 @@ uji('daftar ditolak: kode kegiatan salah', () => galat(daftar({ kodeKegiatan: 'S
 uji('daftar ditolak: pendaftaran tutup', () => { ubahAtur('pendaftaran', 'tutup'); galat(daftar(), 'tutup'); });
 uji('daftar ditolak: kembar meski beda huruf dan spasi', () => { ok(daftar()); galat(daftar({ nama: ' siti  AMINAH', sekolah: 'sdn torjun 1' }), 'kembar'); });
 uji('daftar ditolak: kecamatan di luar Sampang, nama kosong, WA salah', () => { galat(daftar({ kecamatan: 'Pamekasan' }), 'isian'); galat(daftar({ nama: '   ' }), 'isian'); galat(daftar({ wa: '123' }), 'isian'); });
+uji('nomor WhatsApp wajib saat mendaftar, boleh kosong bila dimasukkan panitia', () => {
+  ['', '   ', null, undefined, '-', '0', '12345'].forEach(wa => galat(daftar({ wa }), 'isian')); assert.equal(baris('Peserta').length, 1);
+  ['081234567890', '+62 812-3456-7891', '6281234567892', '81234567893'].forEach((wa, i) => ok(daftar({ wa, nama: 'Peserta ' + i })));
+  assert.deepEqual(baris('Peserta').slice(1).map(b => b[5]), ['6281234567890', '6281234567891', '6281234567892', '6281234567893']);
+  ok(s.kirim({ aksi: 'simpanPeserta', token: token(), nama: 'Tanpa WA', sekolah: 'SDN 9', kecamatan: 'Omben' }));
+});
 uji('rumus Spreadsheet dinetralkan', () => {
-  const k = ok(daftar({ nama: '=IMPORTXML("x")', sekolah: '+SDN', wa: '' })).kode;
+  const k = ok(daftar({ nama: '=IMPORTXML("x")', sekolah: '+SDN' })).kode;
   ok(rpm(k, { judul: '=1+1', mapel: '@x', kelas: '-2' }));
   [...baris('Peserta'), ...baris('Kiriman')].flat().forEach(v => assert.ok(!/^[=+\-@]/.test(v), v));
 });

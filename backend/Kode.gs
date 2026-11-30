@@ -380,6 +380,7 @@ function daftar_(m) {
   if (!ya_(p.pendaftaran)) tolak_('tutup', 'Pendaftaran sudah ditutup. Hubungi panitia untuk mendapat kode peserta.');
   if (p.kode_kegiatan && sama_(m.kodeKegiatan) !== sama_(p.kode_kegiatan)) tolak_('kode_kegiatan', 'Kode kegiatan tidak sesuai. Lihat kode di layar ruang Bimtek.');
   var d = isianPeserta_(m);
+  if (!d.wa) tolak_('isian', 'Nomor WhatsApp belum diisi.');
   return kunci_(function () {
     var semua = peserta_();
     if (semua.length >= 2000) tolak_('penuh', 'Kuota pendaftaran penuh. Hubungi panitia.');
